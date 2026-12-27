@@ -90,15 +90,26 @@ binds {
     }
 }
 
-// The capture overlay (App ID "flameshot", title "flameshot") opens as a
-// screen-covering FLOATING window over the current layout; open-fullscreen
-// false blocks its map-time fullscreen request so tiled apps stay put.
+// Open the Flameshot capture overlay true fullscreen with zero corner clipping
+// or compositor chrome so selection covers the entire output 1:1.
 window-rule {
     match app-id="^flameshot$"
-    match app-id="^flameshot$" title="^Screenshot (.*)$"
-    open-floating true
+    match app-id=r"^org\.flameshot\.Flameshot$"
+    open-floating false
+    open-fullscreen true
+    geometry-corner-radius 0
+    clip-to-geometry false
+    border { off; }
+    focus-ring { off; }
+    shadow { off; }
+}
+
+// Keep Flameshot auxiliary dialogs and pinned captures floating rather than fullscreen.
+window-rule {
+    match app-id="^flameshot$" title="^(Configuration|Pin Window|Save screenshot|Upload|Info)"
+    match app-id=r"^org\.flameshot\.Flameshot$" title="^(Configuration|Pin Window|Save screenshot|Upload|Info)"
     open-fullscreen false
-    open-maximized false
+    open-floating true
 }
 
 // blur-section: requires niri >= 26.04; deploy trims this whole section on older builds.

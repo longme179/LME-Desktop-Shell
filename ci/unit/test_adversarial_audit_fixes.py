@@ -121,10 +121,12 @@ class TestP0AndPythonFixes(unittest.TestCase):
             cfg = pathlib.Path(tmp)
             no_blur = deploy_niri.fragment(REPO_ROOT, "/usr/local/bin/lme-shell", cfg, blur=False, existing_blur=False)
             self.assertIn('match app-id="^flameshot$"', no_blur)
+            self.assertIn("open-fullscreen true", no_blur)
             self.assertNotIn("blur {", no_blur)
 
             existing = deploy_niri.fragment(REPO_ROOT, "/usr/local/bin/lme-shell", cfg, blur=True, existing_blur=True)
             self.assertIn('match app-id="^flameshot$"', existing)
+            self.assertIn("open-fullscreen true", existing)
             self.assertNotIn("\nblur {", existing)
 
     def test_p2_prefs_store_marks_non_dict_json_corrupt(self):
