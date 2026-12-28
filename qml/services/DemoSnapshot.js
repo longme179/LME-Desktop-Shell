@@ -109,6 +109,166 @@ function initial() {
         paletteSinks: {},
         imageUtilities: {themes: [], images: [], colors: []},
         launchpadJobs: {},
+        audioDevices: {
+            available: true,
+            serverId: "0000000000000000000000000000000000000000000000000000000000000001",
+            server: "PulseAudio (on PipeWire 1.2.7)",
+            cards: [
+                {
+                    id: "card/42/42",
+                    index: 42,
+                    serial: "42",
+                    name: "alsa_card.pci-0000_00_1f.3",
+                    title: "Built-in Audio",
+                    profiles: [
+                        {name: "output:analog-stereo+input:analog-stereo", title: "Analog Stereo Duplex", available: true},
+                        {name: "output:analog-stereo", title: "Analog Stereo Output", available: true},
+                        {name: "output:hdmi-stereo", title: "Digital Stereo (HDMI) Output", available: false},
+                        {name: "off", title: "Off", available: true}
+                    ],
+                    activeProfile: "output:analog-stereo+input:analog-stereo",
+                    ports: [
+                        {name: "analog-output-speaker", title: "Speakers", available: true, latencyOffset: 0},
+                        {name: "analog-output-headphones", title: "Headphones", available: true, latencyOffset: 0},
+                        {name: "analog-input-internal-mic", title: "Internal Microphone", available: true, latencyOffset: 0}
+                    ]
+                },
+                {
+                    id: "card/58/58",
+                    index: 58,
+                    serial: "58",
+                    name: "bluez_card.AA_BB_CC_DD_EE_FF",
+                    title: "Headphones (Bluetooth)",
+                    profiles: [
+                        {name: "a2dp-sink", title: "High Fidelity Playback (A2DP Sink)", available: true},
+                        {name: "headset-head-unit", title: "Handsfree Head Unit (HFP)", available: true},
+                        {name: "off", title: "Off", available: true}
+                    ],
+                    activeProfile: "a2dp-sink",
+                    ports: [
+                        {name: "headphone-output", title: "Bluetooth Headphones", available: true, latencyOffset: 0}
+                    ]
+                }
+            ],
+            sinks: [
+                {
+                    id: "sink/101/101",
+                    index: 101,
+                    serial: "101",
+                    name: "alsa_output.pci-0000_00_1f.3.analog-stereo",
+                    title: "Built-in Audio Analog Stereo",
+                    kind: "sink",
+                    cardId: "card/42/42",
+                    ports: [
+                        {name: "analog-output-speaker", title: "Speakers", available: true},
+                        {name: "analog-output-headphones", title: "Headphones", available: true}
+                    ],
+                    activePort: "analog-output-speaker",
+                    volumePercent: 70,
+                    muted: false,
+                    balance: 0,
+                    channels: [
+                        {name: "front-left", percent: 70},
+                        {name: "front-right", percent: 70}
+                    ],
+                    isMonitor: false,
+                    isDefault: true
+                },
+                {
+                    id: "sink/102/102",
+                    index: 102,
+                    serial: "102",
+                    name: "bluez_output.AA_BB_CC_DD_EE_FF.1",
+                    title: "Headphones",
+                    kind: "sink",
+                    cardId: "card/58/58",
+                    ports: [
+                        {name: "headphone-output", title: "Bluetooth Headphones", available: true}
+                    ],
+                    activePort: "headphone-output",
+                    volumePercent: 55,
+                    muted: false,
+                    balance: 0,
+                    channels: [
+                        {name: "front-left", percent: 55},
+                        {name: "front-right", percent: 55}
+                    ],
+                    isMonitor: false,
+                    isDefault: false
+                }
+            ],
+            sources: [
+                {
+                    id: "source/201/201",
+                    index: 201,
+                    serial: "201",
+                    name: "alsa_input.pci-0000_00_1f.3.analog-stereo",
+                    title: "Built-in Audio Internal Microphone",
+                    kind: "source",
+                    cardId: "card/42/42",
+                    ports: [
+                        {name: "analog-input-internal-mic", title: "Internal Microphone", available: true},
+                        {name: "analog-input-headset-mic", title: "Headset Microphone", available: false}
+                    ],
+                    activePort: "analog-input-internal-mic",
+                    volumePercent: 60,
+                    muted: false,
+                    balance: 0,
+                    channels: [
+                        {name: "front-left", percent: 60},
+                        {name: "front-right", percent: 60}
+                    ],
+                    isMonitor: false,
+                    isDefault: true
+                },
+                {
+                    id: "source/202/202",
+                    index: 202,
+                    serial: "202",
+                    name: "alsa_output.pci-0000_00_1f.3.analog-stereo.monitor",
+                    title: "Monitor of Built-in Audio Analog Stereo",
+                    kind: "source",
+                    cardId: "card/42/42",
+                    ports: [],
+                    activePort: "",
+                    volumePercent: 100,
+                    muted: false,
+                    balance: 0,
+                    channels: [
+                        {name: "front-left", percent: 100},
+                        {name: "front-right", percent: 100}
+                    ],
+                    isMonitor: true,
+                    isDefault: false
+                }
+            ],
+            streams: [
+                {
+                    id: "stream/301/301",
+                    index: 301,
+                    serial: "301",
+                    title: "Firefox",
+                    detail: "Lo-fi study beats",
+                    sinkId: "sink/101/101",
+                    volumePercent: 85,
+                    muted: false
+                }
+            ],
+            recordingStreams: [
+                {
+                    id: "recStream/401/401",
+                    index: 401,
+                    serial: "401",
+                    title: "OBS Studio",
+                    detail: "Audio Input Capture",
+                    sourceId: "source/201/201",
+                    volumePercent: 90,
+                    muted: false
+                }
+            ],
+            error: "",
+            stale: false
+        },
         networkProfiles: {
             available: true,
             systemEditorAvailable: true,
@@ -609,6 +769,133 @@ function apply(snapshot, action, payload) {
         obex.transfer = null;
         obex.incoming = {};
         message = "Transfer canceled";
+    } else if (action === "audioDevicesRefresh") {
+        if (!next.audioDevices) next.audioDevices = initial().audioDevices;
+        message = "";
+    } else if (action === "audioDefault") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const deviceId = String(req.deviceId || "");
+        let found = false;
+        for (const list of [audio.sinks || [], audio.sources || []]) {
+            if (list.some(d => d && d.id === deviceId)) {
+                for (const d of list) if (d) d.isDefault = d.id === deviceId;
+                found = true;
+                break;
+            }
+        }
+        if (!found) { ok = false; message = "Audio device not found"; }
+        else message = "Default audio device updated";
+    } else if (action === "audioVolume") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const deviceId = String(req.deviceId || "");
+        const dev = (audio.sinks || []).find(d => d && d.id === deviceId)
+            || (audio.sources || []).find(d => d && d.id === deviceId);
+        if (!dev) {
+            ok = false;
+            message = "Audio device not found";
+        } else {
+            const vol = clamp(req.volumePercent !== undefined ? req.volumePercent : dev.volumePercent, 0, 150);
+            const rawBal = req.balance !== undefined ? Number(req.balance) : (dev.balance || 0);
+            const bal = Number.isFinite(rawBal) ? Math.max(-1, Math.min(1, rawBal)) : 0;
+            dev.volumePercent = vol;
+            dev.balance = bal;
+            if (Array.isArray(dev.channels) && dev.channels.length >= 2) {
+                const leftPct = bal > 0 ? Math.round(vol * (1 - bal)) : vol;
+                const rightPct = bal < 0 ? Math.round(vol * (1 + bal)) : vol;
+                dev.channels[0].percent = leftPct;
+                dev.channels[1].percent = rightPct;
+            }
+            message = "";
+        }
+    } else if (action === "audioMute") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const deviceId = String(req.deviceId || "");
+        const dev = (audio.sinks || []).find(d => d && d.id === deviceId)
+            || (audio.sources || []).find(d => d && d.id === deviceId);
+        if (!dev) {
+            ok = false;
+            message = "Audio device not found";
+        } else {
+            dev.muted = req.muted !== undefined ? !!req.muted : !dev.muted;
+            message = "";
+        }
+    } else if (action === "audioPort") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const deviceId = String(req.deviceId || "");
+        const dev = (audio.sinks || []).find(d => d && d.id === deviceId)
+            || (audio.sources || []).find(d => d && d.id === deviceId);
+        if (!dev) {
+            ok = false;
+            message = "Audio device not found";
+        } else {
+            dev.activePort = String(req.port || "");
+            message = "Audio port updated";
+        }
+    } else if (action === "audioProfile") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const card = (audio.cards || []).find(c => c && c.id === String(req.cardId || ""));
+        if (!card) {
+            ok = false;
+            message = "Audio card not found";
+        } else {
+            card.activeProfile = String(req.profile || "");
+            message = "Audio profile updated";
+        }
+    } else if (action === "audioRoute") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const stream = (audio.streams || []).find(s => s && s.id === String(req.streamId || ""));
+        if (!stream) {
+            ok = false;
+            message = "Playback stream not found";
+        } else {
+            stream.sinkId = String(req.sinkId || "");
+            message = "Playback output updated";
+        }
+    } else if (action === "audioRecordRoute") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const stream = (audio.recordingStreams || []).find(s => s && s.id === String(req.streamId || ""));
+        if (!stream) {
+            ok = false;
+            message = "Recording stream not found";
+        } else {
+            stream.sourceId = String(req.sourceId || "");
+            message = "Recording input updated";
+        }
+    } else if (action === "audioStreamVolume") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const streamId = String(req.streamId || "");
+        const stream = (audio.streams || []).find(s => s && s.id === streamId)
+            || (audio.recordingStreams || []).find(s => s && s.id === streamId);
+        if (!stream) {
+            ok = false;
+            message = "Audio stream not found";
+        } else {
+            stream.volumePercent = clamp(req.volumePercent !== undefined ? req.volumePercent : stream.volumePercent, 0, 150);
+            message = "";
+        }
+    } else if (action === "audioStreamMute") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const streamId = String(req.streamId || "");
+        const stream = (audio.streams || []).find(s => s && s.id === streamId)
+            || (audio.recordingStreams || []).find(s => s && s.id === streamId);
+        if (!stream) {
+            ok = false;
+            message = "Audio stream not found";
+        } else {
+            stream.muted = req.muted !== undefined ? !!req.muted : !stream.muted;
+            message = "";
+        }
+    } else if (action === "audioLatencyOffset") {
+        const audio = next.audioDevices || (next.audioDevices = initial().audioDevices);
+        const card = (audio.cards || []).find(c => c && c.id === String(req.cardId || ""));
+        const port = card ? (card.ports || []).find(p => p && p.name === String(req.port || "")) : null;
+        if (!port) {
+            ok = false;
+            message = "Audio port not found";
+        } else {
+            port.latencyOffset = clamp(req.offsetUs, -500000, 500000);
+            message = "";
+        }
     } else if (action === "copyText") {
         message = "Copied";
     }
