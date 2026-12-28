@@ -98,6 +98,15 @@ missing = {m for m in mentions if not pathlib.Path(m).exists()}
 assert not missing, f'stale script references (mentioned but absent): {sorted(missing)}'
 print(f'OK: {len(mentions)} documented script references all exist')
 
+# 6b. Concrete backticked code filenames in docs/WORKSPACE_MAP.md exist in git.
+wmap_path = pathlib.Path('docs/WORKSPACE_MAP.md')
+if wmap_path.exists():
+    tracked_names = {pathlib.Path(f).name for f in tracked}
+    wmap_refs = ci_lib.backticked_code_filenames(wmap_path.read_text(encoding='utf-8', errors='replace'))
+    wmap_missing = sorted(n for n in wmap_refs if n not in tracked_names)
+    assert not wmap_missing, f'stale backticked filenames in docs/WORKSPACE_MAP.md: {wmap_missing}'
+    print(f'OK: {len(wmap_refs)} WORKSPACE_MAP.md code filename references all exist')
+
 # 7. docs/STATE.md budget check.
 state_path = pathlib.Path('docs/STATE.md')
 if state_path.exists():

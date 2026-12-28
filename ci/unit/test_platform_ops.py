@@ -86,6 +86,19 @@ class PlatformOpsTests(unittest.TestCase):
             self.assertEqual(probe["brightness"], {"available": True, "percent": 50})
             self.assertEqual(probe["rfkill"], {"softBlocked": True, "hardBlocked": False})
             self.assertFalse(probe["charging"]["available"])
+            self.assertFalse(probe["charging"]["canSet"])
+
+            bat = sysfs / "class/power_supply/BAT1"
+            bat.mkdir(parents=True)
+            (bat / "type").write_text("Battery\n", encoding="utf-8")
+            (bat / "charge_types").write_text("Fast Standard [Long_Life]\n", encoding="utf-8")
+            import charge_control
+            with mock.patch.object(charge_control, "trusted_helper", return_value=True), \
+                 mock.patch.object(charge_control.shutil, "which", return_value="/usr/bin/pkexec"):
+                probe_ready = platform_ops._system_probe(hw)
+            self.assertTrue(probe_ready["charging"]["available"])
+            self.assertTrue(probe_ready["charging"]["canSet"])
+            self.assertEqual(probe_ready["charging"]["mode"], "conservation")
 
     def test_process_table_returns_list_and_count(self):
         res = platform_ops.dispatch("processTable", {})

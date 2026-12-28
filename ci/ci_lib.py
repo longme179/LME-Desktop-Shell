@@ -92,6 +92,27 @@ def script_mentions(text):
     return set(re.findall(r"\bscripts/[A-Za-z0-9._-]+\.(?:sh|py)\b", text))
 
 
+_BACKTICK_CODE_FILE_RE = re.compile(r"`([A-Za-z0-9_.-]+\.(?:py|sh|qml|js))`")
+
+
+def backticked_code_filenames(text):
+    """Concrete backticked code filenames (`name.py|sh|qml|js`) in prose,
+    ignoring fenced code blocks and well-known tool names such as Node.js."""
+    names = set()
+    in_fence = False
+    for line in text.splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        for match in _BACKTICK_CODE_FILE_RE.finditer(line):
+            name = match.group(1)
+            if name != "Node.js":
+                names.add(name)
+    return names
+
+
 def check_state_budget(text, max_lines=150, max_bytes=12288, max_line_chars=400):
     """Return human-readable budget violations for docs/STATE.md."""
     errors = []

@@ -47,6 +47,13 @@ MUTANTS = [
         "test": "ci/unit/test_ci_lib.py",
     },
     {
+        "name": "ci_lib.backticked_code_filenames_noop",
+        "file": "ci/ci_lib.py",
+        "old": "        for match in _BACKTICK_CODE_FILE_RE.finditer(line):",
+        "new": "        for match in ():\n            pass\n        if False:\n            for match in _BACKTICK_CODE_FILE_RE.finditer(line):",
+        "test": "ci/unit/test_ci_lib.py",
+    },
+    {
         "name": "qml_ratchet.drop_new_finding_failure",
         "file": "ci/qml_ratchet.py",
         "old": '    if new:\n        print(f"FAIL: {sum(new.values())} new qmllint finding(s); pay the debt or re-baseline with a reason")\n        return 1',
@@ -310,6 +317,13 @@ MUTANTS = [
         "file": "scripts/charge_control.py",
         "old": "            if not value.isdigit() or not (1 <= int(value) <= 100):",
         "new": "            if False:",
+        "test": "ci/unit/test_core_scripts_hardening.py",
+    },
+    {
+        "name": "charge_control.drop_can_set",
+        "file": "scripts/charge_control.py",
+        "old": "        base['canSet'] = bool(pkexec_ok and helper_ok)",
+        "new": "        base['canSet'] = False",
         "test": "ci/unit/test_core_scripts_hardening.py",
     },
     {

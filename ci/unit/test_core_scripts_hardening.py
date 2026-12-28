@@ -195,6 +195,45 @@ class TestChargeControlHardening(unittest.TestCase):
             (bat / "charge_types").write_text("[Fast] Standard Long_Life\n", encoding="utf-8")
             self.assertEqual(cc.state()["mode"], "max")
 
+    def test_state_reports_can_set_from_helper_and_pkexec_readiness(self):
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sysfs = pathlib.Path(tmp) / "sys"
+            bat = sysfs / "class/power_supply/BAT0"
+            bat.mkdir(parents=True)
+            (bat / "type").write_text("Battery\n", encoding="utf-8")
+            (bat / "charge_types").write_text("Fast Standard [Long_Life]\n", encoding="utf-8")
+            cc = charge_control.ChargeControl(sysfs=sysfs)
+
+            with mock.patch.object(charge_control, "trusted_helper", return_value=True), \
+                 mock.patch.object(charge_control.shutil, "which", return_value="/usr/bin/pkexec"):
+                ready = cc.state()
+            self.assertTrue(ready["available"])
+            self.assertTrue(ready["canSet"])
+            self.assertIn("fixed firmware limit", ready["reason"])
+
+            with mock.patch.object(charge_control, "trusted_helper", return_value=False), \
+                 mock.patch.object(charge_control.shutil, "which", return_value="/usr/bin/pkexec"):
+                no_helper = cc.state()
+            self.assertTrue(no_helper["available"])
+            self.assertFalse(no_helper["canSet"])
+            self.assertIn("install-charge-helper.sh", no_helper["reason"])
+
+            with mock.patch.object(charge_control, "trusted_helper", return_value=True), \
+                 mock.patch.object(charge_control.shutil, "which", return_value=None):
+                no_pkexec = cc.state()
+            self.assertTrue(no_pkexec["available"])
+            self.assertFalse(no_pkexec["canSet"])
+            self.assertIn("pkexec", no_pkexec["reason"])
+
+            empty_cc = charge_control.ChargeControl(sysfs=pathlib.Path(tmp) / "empty")
+            with mock.patch.object(charge_control, "trusted_helper", return_value=True), \
+                 mock.patch.object(charge_control.shutil, "which", return_value="/usr/bin/pkexec"):
+                unavailable = empty_cc.state()
+            self.assertFalse(unavailable["available"])
+            self.assertFalse(unavailable["canSet"])
+
 
 class TestDeployStateAndFilesHardening(unittest.TestCase):
     def test_transaction_rollback_and_missing_backup_preflight_prevents_partial_restore(self):
