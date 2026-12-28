@@ -231,6 +231,38 @@ class TestEncodedConstraints(unittest.TestCase):
             "Hardcoded font.weight / font.bold literals bypass Settings weight controls:\n" + "\n".join(offenders[:20]),
         )
 
+    def test_feature_settings_pages_declare_sibling_components_in_qmldir(self):
+        features_doc = json.loads((REPO_ROOT / "config/features.json").read_text(encoding="utf-8"))
+        missing = []
+        for feature in features_doc.get("features", []):
+            page = (feature.get("startup") or {}).get("settingsPage") or {}
+            entry = page.get("entry") or ""
+            if not entry.startswith("qml/features/"):
+                continue
+            page_path = REPO_ROOT / entry
+            page_src = page_path.read_text(encoding="utf-8")
+            folder = page_path.parent
+            siblings = sorted(
+                p.stem
+                for p in folder.glob("*.qml")
+                if p.name != page_path.name and re.search(rf"\b{re.escape(p.stem)}\s*\{{", page_src)
+            )
+            if not siblings:
+                continue
+            qmldir = folder / "qmldir"
+            if not qmldir.is_file():
+                missing.append(f"{folder.relative_to(REPO_ROOT).as_posix()}/qmldir missing for {siblings}")
+                continue
+            declared = {
+                line.split()[0]
+                for line in qmldir.read_text(encoding="utf-8").splitlines()
+                if line.strip() and not line.strip().startswith("#")
+            }
+            for sib in siblings:
+                if sib not in declared:
+                    missing.append(f"{qmldir.relative_to(REPO_ROOT).as_posix()} missing {sib}")
+        self.assertEqual(missing, [], "Feature settings sibling components missing from qmldir:\n" + "\n".join(missing))
+
 
 if __name__ == "__main__":
     unittest.main()
