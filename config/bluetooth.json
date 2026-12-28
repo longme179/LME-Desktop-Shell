@@ -1,5 +1,21 @@
 {
   "id": "bluetooth",
+  "sources": [
+    "qml/features/bluetooth/BluetoothSettingsPage.qml",
+    "qml/features/bluetooth/BluetoothAdapterCard.qml",
+    "qml/features/bluetooth/BluetoothDevicesCard.qml",
+    "qml/features/bluetooth/BluetoothObexCard.qml",
+    "scripts/bluetooth_obex.py"
+  ],
+  "settingsPage": {
+    "key": "bluetooth",
+    "title": "Bluetooth",
+    "icon": "bluetooth",
+    "description": "Adapters, discoverability, pairing and OBEX file transfer",
+    "keywords": "bluetooth adapter alias discoverable pair pin passkey obex send receive file transfer headphones mouse keyboard",
+    "entry": "qml/features/bluetooth/BluetoothSettingsPage.qml",
+    "after": "network"
+  },
   "preferences": {
     "bluetoothPairing": {
       "type": "boolean",
