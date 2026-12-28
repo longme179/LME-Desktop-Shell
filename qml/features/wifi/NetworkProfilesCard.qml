@@ -143,6 +143,7 @@ SettingsCard {
                                     text: rowCard.modelData.name || rowCard.modelData.uuid
                                     font.weight: Theme.subtleEmphasisWeight
                                     Layout.fillWidth: true
+                                    Layout.maximumWidth: implicitWidth
                                     elide: Text.ElideRight
                                 }
 
@@ -162,6 +163,8 @@ SettingsCard {
                                         font.weight: Theme.emphasisWeight
                                     }
                                 }
+
+                                Item { Layout.fillWidth: true }
                             }
 
                             LabelText {
