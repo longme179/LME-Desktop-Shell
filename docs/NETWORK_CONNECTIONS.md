@@ -1,8 +1,10 @@
 # Network connections
 
-Open the Wi-Fi popup or Control Center → Devices, then **VPN, Ethernet & hotspot**.
-This view manages saved NetworkManager connections. It reads on open, Refresh and
-action completion; the timestamp is an observation, not a continuous status feed.
+Open **Settings → Network** (or the Wi-Fi popup / Control Center → Devices → **VPN, Ethernet & hotspot**).
+These native views manage saved NetworkManager connections, hidden Wi-Fi networks, IPv4/IPv6/DNS
+settings, hotspot profiles, and Wi-Fi QR sharing directly through `nmcli` and `scripts/network_profile.py`
+without requiring `network-manager-applet` (`nm-connection-editor`). The panel view reads on open,
+Refresh and action completion; the timestamp is an observation, not a continuous status feed.
 
 ## Saved VPN and WireGuard
 
@@ -21,14 +23,15 @@ agent can receive keyboard input; reopen the view to inspect the result or cance
 
 Select the saved profile and compatible adapter. An unplugged cable is identified
 when NetworkManager reports carrier state. Cards show saved IPv4/IPv6 methods,
-saved IPv4 addresses/DNS and observed addresses for active connections. **Edit**
-opens `nm-connection-editor` for that exact UUID to configure IP, DNS and routes.
+saved IPv4 addresses/DNS and observed addresses for active connections. **Settings → Network**
+edits IPv4/IPv6 method, static addresses, gateway, DNS, and autoconnect/priority natively;
+if `nm-connection-editor` is installed on the system it remains available as an optional fallback.
 If a profile is already active on another adapter, disconnect it explicitly first.
 
 ## Hotspot
 
-Prepare a saved Wi-Fi profile in Advanced network settings: AP mode, shared IPv4
-and WPA-PSK or SAE security. Select an adapter, then **Review hotspot…**. The fresh
+Create or edit a saved Wi-Fi AP profile directly in **Settings → Network** (AP mode, shared IPv4
+and WPA-PSK or SAE security). Select an adapter, then **Review hotspot…**. The fresh
 warning identifies the Wi-Fi connection that will be dropped, other observed
 uplinks and NetworkManager-managed sharing effects. Confirm only after reviewing
 that warning. Changed profiles, adapters or activations require a new warning.
@@ -52,10 +55,11 @@ command and inventory is bounded; at most 64 supported saved profiles and 128 Ki
 of normalized metadata are retained. Unsupported/controller profiles stay in the
 system editor. No additional daemon or monitor runs for this view.
 
-The feature uses existing `nmcli`, systemd `busctl` and `nm-connection-editor`
-integration. Disabling catalog entry `wifi` hides this additional view while
+The feature uses `nmcli`, systemd `busctl`, `scripts/network_profile.py`, and `WifiQr.js`
+with zero required external GUI applets (`nm-connection-editor` is only offered as an optional
+fallback when already installed). Disabling catalog entry `wifi` hides this view while
 retaining legacy Wi-Fi, saved NetworkManager profiles and shell preferences.
-Standalone Settings cannot start these workers; demo uses in-memory connections.
+Standalone Settings runs Network Settings natively; demo uses in-memory connections.
 
 ## Verification scope
 

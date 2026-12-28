@@ -165,9 +165,14 @@ provided. Prefer the release package `quickshell`. `quickshell-git` tracks
 unreleased changes and may require matching QML/API updates. Do not mix an
 unrelated Qt build with the distribution's Quickshell binary.
 
-Optional helpers include `swaylock` for locking, `pavucontrol` for advanced
-sound routing, `network-manager-applet` for connection editing, `blueman` for
-pairing, `libnotify` for notification tests, and `awww` for wallpaper changes.
+Native Settings pages cover **Network** (Wi-Fi/Ethernet/Hotspot/IPv4/IPv6/DNS/QR),
+**Bluetooth** (adapter controls, pairing, OBEX file transfer), and **Audio** (output/input
+volume, balance, default device, per-app playback/recording streams, card profiles, ports,
+and latency offset) using `NetworkManager`, `bluez`, and `pipewire`/`pulseaudio-utils`.
+External GUI applets (`pavucontrol`, `network-manager-applet`, `blueman`) are no longer
+required or installed by `--optional` (and are not checked by `scripts/doctor.sh`).
+Optional helpers include `swaylock` for emergency lock fallback, `libnotify` for notification
+tests, and `awww` for wallpaper changes.
 The `--optional` package transaction includes `awww` if installed or available
 from enabled repositories. If it is absent, setup prints a notice and the other
 features can still be installed; follow [Wallpaper and charging](#wallpaper-and-charging).
@@ -383,8 +388,8 @@ before making it permanent. This is an optional local diagnosis, not a driver
 installation step; it does not guarantee routing for every EGL/driver setup.
 
 MT7921 Wi-Fi support comes from Fedora's kernel and firmware. Shell radio
-controls call NetworkManager; they do not install firmware or configure network
-passwords. Use the connection editor for network authentication.
+controls call NetworkManager; they do not install firmware. Manage Wi-Fi
+passwords, hidden networks, and IP/DNS profiles directly in **Settings → Network**.
 
 ## Uninstall or restore
 

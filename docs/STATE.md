@@ -42,11 +42,16 @@ contracts, and [WORKSPACE_MAP.md](WORKSPACE_MAP.md) for module relationships. Do
   `Long_Life` underscore `charge_types` in `charge_control.py`, `#274`) and switched Flameshot
   capture overlay in `config/niri/lme-shell.kdl` to `open-fullscreen true` without corner
   clipping while keeping auxiliary dialogs floating (`#275`).
-- **Current branch (`fix/charging-canset-docs-and-ci-guards`):** Restored `charging.canSet` in
-  `scripts/charge_control.py` (with `trusted_helper()` + `pkexec` readiness, unit tests, and
-  behavioral mutant), added installed-helper drift checks to `scripts/doctor.sh`, fixed
-  `ResourceWarning` in `ci/unit/test_local_ops.py`, refreshed `docs/STATE.md` &
-  `docs/WORKSPACE_MAP.md`, and encoded a `WORKSPACE_MAP.md` stale-filename CI guard.
+- **PRs #276–#280 (CI, CLI perf & native Network/Bluetooth Settings):** Rebaselined `qmllint`
+  6.11.3 (`#276`), restored `charging.canSet` + helper drift checks + `WORKSPACE_MAP.md`
+  stale-filename CI guard (`#277`), optimized CLI hotpaths (`#278`), added native Network
+  Settings (`qml/features/wifi/`, `scripts/network_profile.py`, `WifiQr.js`, `#279`), and added
+  native Bluetooth Settings + OBEX (`qml/features/bluetooth/`, `scripts/bluetooth_obex.py`, `#280`).
+- **Current branch (`feat/native-audio-settings`):** Completed Phase 3 native Audio Settings
+  (`qml/features/audio/`, extended `AudioDeviceModel.js` & `AudioDeviceState.qml` with volume,
+  balance, mute, default device, recording streams, and port latency offset) and removed
+  `pavucontrol`, `network-manager-applet`, and `blueman` from `--optional` Fedora installs,
+  `requirements-fedora.txt`, and `scripts/doctor.sh` (zero required external GUI applets).
 
 ## Completed Q6 architecture
 
