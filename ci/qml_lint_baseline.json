@@ -2,7 +2,7 @@
  "categories": {
   "info": 8
  },
- "files": 209,
+ "files": 216,
  "findings": {
   "info|qml/components/OSDWindow.qml|unknown grouped property scope margins.": 1,
   "info|qml/components/StatusWindow.qml|unknown grouped property scope margins.": 1,
@@ -13,5 +13,5 @@
   "info|shell.qml|unknown grouped property scope margins.": 2
  },
  "inline_disallowlist": {},
- "version": "6.11.2"
+ "version": "6.11.3"
 }
