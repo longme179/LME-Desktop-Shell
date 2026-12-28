@@ -417,6 +417,13 @@ MUTANTS = [
         "new": "    name = raw",
         "test": "ci/unit/test_bluetooth_native.py",
     },
+    {
+        "name": "AudioDeviceModel.js_drop_latency_clamp",
+        "file": "qml/services/AudioDeviceModel.js",
+        "old": "        if (request.offsetUs < -500000 || request.offsetUs > 500000)",
+        "new": "        if (false)",
+        "test": "ci/unit/test_qml_js_logic.py",
+    },
 ]
 
 COPY_DIRS = ("ci", "scripts", "config", "qml")
