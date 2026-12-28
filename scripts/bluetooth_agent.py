@@ -14,6 +14,28 @@ import uuid
 DEVICE_PATH_RE = re.compile(
     r"^/org/bluez/hci[0-9]+/dev_(?:[0-9A-Fa-f]{2}_){5}[0-9A-Fa-f]{2}$"
 )
+ADAPTER_PATH_RE = re.compile(r"^/org/bluez/hci[0-9]+$")
+
+
+def validate_adapter_path(path):
+    if not isinstance(path, str) or not ADAPTER_PATH_RE.fullmatch(path):
+        raise ValueError("Invalid Bluetooth adapter")
+    return path
+
+
+def validate_adapter_alias(alias):
+    if not isinstance(alias, str) or any(ord(c) < 32 or ord(c) == 127 for c in alias):
+        raise ValueError("Enter an adapter name between 1 and 64 characters")
+    clean = alias.strip()
+    if not 1 <= len(clean) <= 64 or not clean.isprintable():
+        raise ValueError("Enter an adapter name between 1 and 64 characters")
+    return clean
+
+
+def validate_discoverable_timeout(timeout):
+    if type(timeout) is not int or not (30 <= timeout <= 600):
+        raise ValueError("Discoverable timeout must be between 30 and 600 seconds")
+    return timeout
 
 
 def validate_device_path(path, adapter=""):
@@ -113,7 +135,11 @@ def response_value(kind, value):
 
 class BluetoothAgent:
     def __init__(self, bus, loop, emit):
+        import shutil
+
         self.bus, self.loop, self.emit = bus, loop, emit
+        self.blueman_available = bool(shutil.which("blueman-manager"))
+        self.discoverable_enabled_by_agent = set()
         self.objects = {}
         self.owner = ""
         self.preferred = ""
@@ -230,6 +256,7 @@ class BluetoothAgent:
         self.generation += 1
         self.ready = False
         self.objects = {}
+        self.discoverable_enabled_by_agent.clear()
         self.owner = new
         self.cancel_prompt()
         self.pairing = ""
@@ -256,7 +283,13 @@ class BluetoothAgent:
         elif iface == "org.freedesktop.DBus.Properties" and name == "PropertiesChanged":
             target, changes, invalidated = params.unpack()
             relevant = {
-                "org.bluez.Adapter1": {"Powered", "Alias", "Discovering"},
+                "org.bluez.Adapter1": {
+                    "Powered",
+                    "Alias",
+                    "Discovering",
+                    "Discoverable",
+                    "DiscoverableTimeout",
+                },
                 "org.bluez.Device1": {
                     "Alias",
                     "Name",
@@ -273,6 +306,8 @@ class BluetoothAgent:
             props.update(changes)
             for key in invalidated:
                 props.pop(key, None)
+            if target == "org.bluez.Adapter1" and changes.get("Discoverable") is False:
+                self.discoverable_enabled_by_agent.discard(path)
         else:
             return
         self.select_adapter()
@@ -321,17 +356,82 @@ class BluetoothAgent:
             ),
         )
 
+    def adapters(self):
+        result = []
+        for path, interfaces in sorted(self.objects.items()):
+            props = interfaces.get("org.bluez.Adapter1")
+            if props is None:
+                continue
+            name = props.get("Name") or path
+            alias = props.get("Alias") or name
+            result.append(
+                dict(
+                    path=path,
+                    name=name,
+                    alias=alias,
+                    address=props.get("Address") or "",
+                    powered=props.get("Powered") is True,
+                    discoverable=props.get("Discoverable") is True,
+                    discoverableTimeout=int(props.get("DiscoverableTimeout") or 180),
+                    discovering=props.get("Discovering") is True,
+                )
+            )
+        return result
+
+    def set_property(self, path, iface, prop, variant_sig, val, callback=None):
+        self.call(
+            path,
+            "org.freedesktop.DBus.Properties",
+            "Set",
+            "(ssv)",
+            (iface, prop, GLib.Variant(variant_sig, val)),
+            callback=callback,
+        )
+
+    def set_adapter_alias(self, adapter, alias):
+        if not self.ready:
+            raise ValueError("BlueZ is not ready")
+        target = validate_adapter_path(self.adapter if adapter in (None, "") else adapter)
+        if "org.bluez.Adapter1" not in self.objects.get(target, {}):
+            raise ValueError("No Bluetooth adapter available")
+        clean_alias = validate_adapter_alias(alias)
+        self.error = ""
+        self.set_property(target, "org.bluez.Adapter1", "Alias", "s", clean_alias)
+
+    def set_discoverable(self, adapter, enabled, timeout=180):
+        if not self.ready:
+            raise ValueError("BlueZ is not ready")
+        target = validate_adapter_path(self.adapter if adapter in (None, "") else adapter)
+        if "org.bluez.Adapter1" not in self.objects.get(target, {}):
+            raise ValueError("No Bluetooth adapter available")
+        if type(enabled) is not bool:
+            raise ValueError("Discoverable state must be boolean")
+        if enabled:
+            clean_timeout = validate_discoverable_timeout(180 if timeout is None else timeout)
+            self.error = ""
+            self.set_property(
+                target, "org.bluez.Adapter1", "DiscoverableTimeout", "u", clean_timeout
+            )
+            self.set_property(target, "org.bluez.Adapter1", "Discoverable", "b", True)
+            self.discoverable_enabled_by_agent.add(target)
+        else:
+            self.error = ""
+            self.set_property(target, "org.bluez.Adapter1", "Discoverable", "b", False)
+            self.discoverable_enabled_by_agent.discard(target)
+
     def publish(self):
         if not self.closing:
             self.emit(
                 dict(
                     ready=self.ready,
                     adapter=self.adapter,
+                    adapters=self.adapters(),
                     devices=self.devices(),
                     scanning=self.scanning,
                     scanPending=self.scan_pending,
                     pairing=self.pairing,
                     request=self.prompt,
+                    bluemanAvailable=self.blueman_available,
                     error=self.error,
                 )
             )
@@ -582,6 +682,14 @@ class BluetoothAgent:
                 self.pair(request.get("path"))
             elif action == "forget":
                 self.forget(request.get("path"))
+            elif action == "setAdapterAlias":
+                self.set_adapter_alias(request.get("adapter"), request.get("alias"))
+            elif action == "setDiscoverable":
+                self.set_discoverable(
+                    request.get("adapter"),
+                    request.get("enabled"),
+                    request.get("timeout", 180),
+                )
             elif action == "reply":
                 self.reply(request)
             elif action == "cancel":
@@ -602,6 +710,16 @@ class BluetoothAgent:
         self.cancel_pairing()
         self.stop_scan()
         if self.ready:
+            for target in list(self.discoverable_enabled_by_agent):
+                self.set_property(
+                    target,
+                    "org.bluez.Adapter1",
+                    "Discoverable",
+                    "b",
+                    False,
+                    callback=lambda r, e: None,
+                )
+            self.discoverable_enabled_by_agent.clear()
             self.call(
                 "/org/bluez",
                 "org.bluez.AgentManager1",
@@ -612,6 +730,7 @@ class BluetoothAgent:
             )
             GLib.timeout_add(1500, self.loop.quit)
         else:
+            self.discoverable_enabled_by_agent.clear()
             self.loop.quit()
         return False
 

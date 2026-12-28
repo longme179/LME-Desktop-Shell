@@ -403,6 +403,20 @@ MUTANTS = [
         "new": '    return String(value === null || value === undefined ? "" : value);',
         "test": "ci/unit/test_qml_js_logic.py",
     },
+    {
+        "name": "bluetooth_agent.drop_discoverable_timeout_clamp",
+        "file": "scripts/bluetooth_agent.py",
+        "old": "    if type(timeout) is not int or not (30 <= timeout <= 600):",
+        "new": "    if type(timeout) is not int:",
+        "test": "ci/unit/test_bluetooth_native.py",
+    },
+    {
+        "name": "bluetooth_obex.drop_filename_traversal_guard",
+        "file": "scripts/bluetooth_obex.py",
+        "old": '    name = re.split(r"[/\\\\]", raw)[-1]',
+        "new": "    name = raw",
+        "test": "ci/unit/test_bluetooth_native.py",
+    },
 ]
 
 COPY_DIRS = ("ci", "scripts", "config", "qml")
