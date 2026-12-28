@@ -1,18 +1,26 @@
 """Session-infrastructure helper for locking, prepare-sleep/resume, and PDEATHSIG wrapping."""
 
-import ctypes
-import fcntl
 import json
 import os
 from pathlib import Path
-import select
-import shutil
-import signal
-import subprocess
 import sys
-import tempfile
-import threading
 import time
+
+_LAZY_STDLIB = frozenset({"ctypes", "fcntl", "select", "shutil", "signal", "subprocess", "tempfile", "threading"})
+
+
+def _lazy(name):
+    if name in globals():
+        return globals()[name]
+    if name in _LAZY_STDLIB:
+        mod = __import__(name)
+        globals()[name] = mod
+        return mod
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+def __getattr__(name):
+    return _lazy(name)
 
 PR_SET_PDEATHSIG = 1
 
@@ -59,7 +67,7 @@ def secure_lock():
     state = directory / "session-lock.json"
     with open(directory / "session-lock.guard", "a+") as guard:
         os.chmod(guard.name, 0o600)
-        fcntl.flock(guard, fcntl.LOCK_EX)
+        _lazy("fcntl").flock(guard, _lazy("fcntl").LOCK_EX)
         try:
             saved = json.loads(state.read_text())
             if (
@@ -69,24 +77,25 @@ def secure_lock():
                 return
         except (OSError, ValueError, KeyError, TypeError):
             pass
-        executable = shutil.which("swaylock")
+        executable = _lazy("shutil").which("swaylock")
         if not executable:
             raise RuntimeError("Install swaylock before enabling session locking")
         read_fd, write_fd = os.pipe()
         child = None
+        subprocess_mod = _lazy("subprocess")
         try:
-            with tempfile.TemporaryFile(mode="w+") as log:
-                child = subprocess.Popen(
+            with _lazy("tempfile").TemporaryFile(mode="w+") as log:
+                child = subprocess_mod.Popen(
                     [executable, "--ready-fd", str(write_fd), "--color", "22212c"],
                     pass_fds=(write_fd,),
-                    stdin=subprocess.DEVNULL,
-                    stdout=subprocess.DEVNULL,
+                    stdin=subprocess_mod.DEVNULL,
+                    stdout=subprocess_mod.DEVNULL,
                     stderr=log,
                     start_new_session=True,
                 )
                 os.close(write_fd)
                 write_fd = -1
-                ready, _, _ = select.select([read_fd], [], [], 12)
+                ready, _, _ = _lazy("select").select([read_fd], [], [], 12)
                 if not ready or not os.read(read_fd, 1) or child.poll() is not None:
                     log.seek(0)
                     raise RuntimeError(
@@ -97,7 +106,7 @@ def secure_lock():
                     raise RuntimeError("Session lock exited before it was confirmed")
                 state.write_text(json.dumps({"pid": child.pid, "born": born}))
                 os.chmod(state, 0o600)
-                threading.Thread(target=child.wait, daemon=True).start()
+                _lazy("threading").Thread(target=child.wait, daemon=True).start()
         except BaseException:
             if child and child.poll() is None:
                 child.terminate()
@@ -129,7 +138,7 @@ def quickshell_binary():
     binary = os.environ.get("LME_QS_BINARY")
     if binary and Path(binary).exists():
         return binary
-    return shutil.which("quickshell")
+    return _lazy("shutil").which("quickshell")
 
 
 # logind ignores a delay inhibitor after InhibitDelayMaxSec (default 5s) and sleeps
@@ -169,14 +178,15 @@ def lock_ipc(function, *args, timeout=3.0):
     binary = quickshell_binary()
     if not binary:
         return None
+    subprocess_mod = _lazy("subprocess")
     try:
-        result = subprocess.run(
+        result = subprocess_mod.run(
             [binary, "-c", "lme-shell", "ipc", "call", "lock", function, *args],
             capture_output=True,
             text=True,
             timeout=timeout,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess_mod.SubprocessError):
         return None
     return result.stdout.strip() if result.returncode == 0 else None
 
@@ -191,22 +201,29 @@ def wait_lock_status(states, attempts, delay=0.05, timeout=1.0, deadline=None):
     return False
 
 
-from contextlib import contextmanager
-
-
-@contextmanager
-def _lock_op_guard():
+class _lock_op_guard:
     """Serialize native_lock() and prepare_sleep() so neither can deactivate the other's lock."""
-    runtime = os.environ.get("XDG_RUNTIME_DIR")
-    if not runtime:
-        yield
-        return
-    directory = Path(runtime) / "lme-shell"
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    with open(directory / "lock-op.guard", "a+") as guard:
-        os.chmod(guard.name, 0o600)
-        fcntl.flock(guard, fcntl.LOCK_EX)
-        yield
+
+    def __init__(self):
+        self._guard = None
+
+    def __enter__(self):
+        runtime = os.environ.get("XDG_RUNTIME_DIR")
+        if not runtime:
+            return self
+        directory = Path(runtime) / "lme-shell"
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        self._guard = open(directory / "lock-op.guard", "a+")
+        os.chmod(self._guard.name, 0o600)
+        fcntl_mod = _lazy("fcntl")
+        fcntl_mod.flock(self._guard, fcntl_mod.LOCK_EX)
+        return self
+
+    def __exit__(self, _exc_type, _exc, _tb):
+        if self._guard is not None:
+            self._guard.close()
+            self._guard = None
+        return False
 
 
 def _stamp_prepare_sleep():
@@ -268,7 +285,7 @@ def prepare_sleep():
             return
         if _recent_prepare_sleep() and lock_ipc("status", timeout=0.5) == "secure":
             return
-        have_swaylock = shutil.which("swaylock") is not None
+        have_swaylock = _lazy("shutil").which("swaylock") is not None
         response = lock_ipc("prepareSleep", timeout=1.0)
         while response is None and time.monotonic() < deadline:
             time.sleep(0.1)
@@ -323,14 +340,15 @@ def resume():
     """The after-resume hook: power the displays back on and refocus the lock input
     (niri drops lock-surface focus after resume). Both steps are best-effort — the
     2s focus heartbeat inside the shell is the safety net."""
+    subprocess_mod = _lazy("subprocess")
     try:
-        subprocess.run(
+        subprocess_mod.run(
             ["niri", "msg", "action", "power-on-monitors"],
             timeout=5,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
+            stdout=subprocess_mod.DEVNULL,
+            stderr=subprocess_mod.DEVNULL,
         )
-    except (OSError, subprocess.SubprocessError):
+    except (OSError, subprocess_mod.SubprocessError):
         pass
     lock_ipc("focus")
 
@@ -347,24 +365,28 @@ def main():
     args, command = parser.parse_known_args()
     if args.action not in ("client", "probe") and command:
         parser.error("Unexpected arguments: " + " ".join(command))
+    subprocess_mod = _lazy("subprocess")
     try:
         if args.action == "probe":
-            print(" ".join(name for name in command if not shutil.which(name)))
+            shutil_mod = _lazy("shutil")
+            print(" ".join(name for name in command if not shutil_mod.which(name)))
             return 0
         if args.action == "client":
             if not args.parent or not command:
                 raise RuntimeError("Idle client requires its parent and command")
             # PR_SET_PDEATHSIG ensures Linux stops the wrapped client if the parent shell dies.
-            libc = ctypes.CDLL(None, use_errno=True)
+            ctypes_mod = _lazy("ctypes")
+            signal_mod = _lazy("signal")
+            libc = ctypes_mod.CDLL(None, use_errno=True)
             libc.prctl.argtypes = [
-                ctypes.c_int,
-                ctypes.c_ulong,
-                ctypes.c_ulong,
-                ctypes.c_ulong,
-                ctypes.c_ulong,
+                ctypes_mod.c_int,
+                ctypes_mod.c_ulong,
+                ctypes_mod.c_ulong,
+                ctypes_mod.c_ulong,
+                ctypes_mod.c_ulong,
             ]
-            if libc.prctl(PR_SET_PDEATHSIG, signal.SIGTERM, 0, 0, 0):
-                raise OSError(ctypes.get_errno(), "Cannot supervise session client")
+            if libc.prctl(PR_SET_PDEATHSIG, signal_mod.SIGTERM, 0, 0, 0):
+                raise OSError(ctypes_mod.get_errno(), "Cannot supervise session client")
             if os.getppid() != args.parent:
                 return 0
             os.execvp(command[0], command)
@@ -375,9 +397,9 @@ def main():
         if args.action == "resume":
             resume()
         if args.action == "sleep":
-            subprocess.run(["systemctl", "suspend"], check=True, timeout=30)
+            subprocess_mod.run(["systemctl", "suspend"], check=True, timeout=30)
         return 0
-    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+    except (OSError, RuntimeError, subprocess_mod.SubprocessError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
 

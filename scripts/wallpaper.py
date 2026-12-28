@@ -2,12 +2,8 @@
 
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from pathlib import Path
-from content_types import image_path
-from contextlib import contextmanager
-import fcntl
 import math
 import os
-import random
 import re
 import time
 
@@ -147,10 +143,12 @@ def validate(key, value):
     ):
         return float(value)
     if key == "wallpaperPlaylist" and isinstance(value, list) and len(value) <= 500:
+        from content_types import image_path
         paths = list(dict.fromkeys(image_path(path) for path in value))
         if sum(len(path.encode("utf-8")) for path in paths) <= 128 * 1024:
             return paths
     if key == "wallpaperOutputs" and isinstance(value, dict) and len(value) <= 32:
+        from content_types import image_path
         return {output_name(name): image_path(path) for name, path in value.items()}
     raise ValueError("Invalid wallpaper preference: " + key)
 
@@ -203,30 +201,47 @@ def image_arguments(path, p, animate=True):
     return args
 
 
+class _WallpaperOpLock:
+    def __init__(self, preferences):
+        self._preferences = preferences
+        self._lock = None
+
+    def __enter__(self):
+        import fcntl
+        self._preferences.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self._lock = os.fdopen(
+            os.open(
+                self._preferences.path.parent / "wallpaper.lock",
+                os.O_CREAT | os.O_RDWR,
+                0o600,
+            ),
+            "w",
+        )
+        try:
+            fcntl.flock(self._lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            self._lock.close()
+            self._lock = None
+            raise ValueError(
+                "Another wallpaper change is running; try again shortly"
+            ) from exc
+        self._preferences.reload()
+        return self
+
+    def __exit__(self, _exc_type, _exc, _tb):
+        if self._lock is not None:
+            self._lock.close()
+            self._lock = None
+        return False
+
+
 class Wallpapers:
     def __init__(self, runner, preferences):
         self.runner = runner
         self.preferences = preferences
 
-    @contextmanager
     def operation(self):
-        self.preferences.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        with os.fdopen(
-            os.open(
-                self.preferences.path.parent / "wallpaper.lock",
-                os.O_CREAT | os.O_RDWR,
-                0o600,
-            ),
-            "w",
-        ) as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError as exc:
-                raise ValueError(
-                    "Another wallpaper change is running; try again shortly"
-                ) from exc
-            self.preferences.reload()
-            yield
+        return _WallpaperOpLock(self.preferences)
 
     def ready(self):
         self.runner.executable("awww")
@@ -259,6 +274,7 @@ class Wallpapers:
             return self._apply(raw, output, save, animate)
 
     def _apply(self, raw, output="", save=True, animate=True):
+        from content_types import image_path
         output = output_name(output, shared=True)
         path = Path(image_path(raw))
         if not path.is_file():
@@ -320,6 +336,7 @@ class Wallpapers:
         if len(paths) == 1 and paths[0] == current:
             return "The only playlist image is already active"
         if p["wallpaperPlaylistShuffle"]:
+            import random
             choices = [path for path in paths if path != current]
             random.shuffle(choices)
         else:

@@ -4,19 +4,31 @@
 
 Owned by feature `vpn` (config/vpn.json). Stdlib-only; safe for pkexec invocation.
 """
-import argparse
-import ipaddress
 import json
 import os
 from pathlib import Path
-import pwd
 import re
 import shutil
 import stat
 import subprocess
 import sys
-import tempfile
 import time
+
+_LAZY_STDLIB = frozenset({'argparse', 'ipaddress', 'pwd', 'tempfile'})
+
+
+def _lazy(name):
+    if name in globals():
+        return globals()[name]
+    if name in _LAZY_STDLIB:
+        mod = __import__(name)
+        globals()[name] = mod
+        return mod
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+
+
+def __getattr__(name):
+    return _lazy(name)
 
 HELPER_PATH = Path('/usr/local/libexec/lme-shell-vpn')
 HELPER_VERSION = 5
@@ -98,7 +110,7 @@ def parse_slot_specs(raw_specs):
             raise ValueError(f'Refusing physical or tailscale interface as VPN slot target: {iface!r}')
         dns = _DEFAULT_DNS
         if raw_dns.strip():
-            dns_addr = ipaddress.IPv4Address(raw_dns.strip())
+            dns_addr = _lazy('ipaddress').IPv4Address(raw_dns.strip())
             if dns_addr.is_loopback or dns_addr.is_unspecified:
                 raise ValueError(f'Invalid VPN slot DNS address: {raw_dns!r}')
             dns = str(dns_addr)
@@ -130,7 +142,7 @@ def build_multi_split_nft(slots, uid, *, block_ipv6=True):
         key = validate_slot_key(slot['key'])
         is_down = bool(slot.get('down'))
         iface = '' if is_down else validate_iface(slot['iface'])
-        dns = str(ipaddress.IPv4Address(slot.get('dns') or _DEFAULT_DNS))
+        dns = str(_lazy('ipaddress').IPv4Address(slot.get('dns') or _DEFAULT_DNS))
         fwmark = int(slot['fwmark'])
         if not 0 < fwmark <= 0xffffffff:
             raise ValueError(f'Invalid fwmark: {fwmark!r}')
@@ -232,7 +244,7 @@ def build_killswitch_nft(
     endpoint_rule = ''
     ep = str(endpoint_ip or '').strip()
     if ep:
-        addr = ipaddress.ip_address(ep)
+        addr = _lazy('ipaddress').ip_address(ep)
         family = 'ip' if addr.version == 4 else 'ip6'
         port_part = f' {proto} dport {port}' if port > 0 else ''
         endpoint_rule = f'        {family} daddr {addr}{port_part} accept'
@@ -448,7 +460,7 @@ def _write_state(updates, path=None):
     state.update(updates)
     target.parent.mkdir(parents=True, exist_ok=True)
     os.chmod(target.parent, 0o755)
-    fd, tmp_name = tempfile.mkstemp(dir=target.parent, prefix='.state-', suffix='.tmp')
+    fd, tmp_name = _lazy('tempfile').mkstemp(dir=target.parent, prefix='.state-', suffix='.tmp')
     try:
         with os.fdopen(fd, 'w', encoding='utf-8') as fh:
             json.dump(state, fh)
@@ -580,10 +592,29 @@ def _list_nm_vpn_plugins():
     return out
 
 
+def _run_parallel(tasks):
+    """Run {key: callable} concurrently using stdlib threading without importing concurrent.futures/logging."""
+    import threading
+
+    results = {}
+    errors = {}
+
+    def worker(key, fn):
+        try:
+            results[key] = fn()
+        except BaseException as exc:
+            errors[key] = exc
+
+    threads = []
+    for key, fn in tasks.items():
+        t = threading.Thread(target=worker, args=(key, fn), daemon=True)
+        t.start()
+        threads.append((key, t))
+    return results, errors, threads
+
+
 def _snapshot(include_static=False, providers=None):
     """Collect VPN profiles, device IPs, DNS, sysfs counters, providers, and helper status in one call."""
-    import concurrent.futures
-
     nmcli_bin = shutil.which('nmcli')
     if not nmcli_bin:
         return {'ok': False, 'error': 'nmcli unavailable', 'helperStatus': _status()}
@@ -607,64 +638,87 @@ def _snapshot(include_static=False, providers=None):
     else:
         active_providers = set(providers or ())
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        f_list = pool.submit(_run, [nmcli_bin, '-t', '-f', _NM_LIST_FIELDS, 'connection', 'show'])
-        f_dev = pool.submit(_run, [nmcli_bin, '-t', '-m', 'multiline', '-f', _NM_DEVICE_FIELDS, 'device', 'show'])
-        f_res = pool.submit(_read_optional_cmd, [resolvectl_bin, 'status']) if resolvectl_bin else None
-        f_status = pool.submit(_status)
-        f_ts = pool.submit(_read_optional_cmd, ['tailscale', 'status', '--json']) if 'tailscale' in active_providers else None
-        f_mv = pool.submit(_read_optional_cmd, ['mullvad', 'status']) if 'mullvad' in active_providers else None
-        f_o3 = pool.submit(_read_optional_cmd, ['openvpn3', 'sessions-list']) if 'openvpn3' in active_providers else None
+    tasks = {
+        'list': lambda: _run([nmcli_bin, '-t', '-f', _NM_LIST_FIELDS, 'connection', 'show']),
+        'dev': lambda: _run([nmcli_bin, '-t', '-m', 'multiline', '-f', _NM_DEVICE_FIELDS, 'device', 'show']),
+        'status': _status,
+    }
+    if resolvectl_bin:
+        tasks['res'] = lambda: _read_optional_cmd([resolvectl_bin, 'status'])
+    if 'tailscale' in active_providers:
+        tasks['ts'] = lambda: _read_optional_cmd(['tailscale', 'status', '--json'])
+    if 'mullvad' in active_providers:
+        tasks['mv'] = lambda: _read_optional_cmd(['mullvad', 'status'])
+    if 'openvpn3' in active_providers:
+        tasks['o3'] = lambda: _read_optional_cmd(['openvpn3', 'sessions-list'])
 
-        list_res = f_list.result()
-        if list_res.returncode != 0:
-            err = (list_res.stderr or list_res.stdout or 'nmcli unavailable').strip()
-            return {'ok': False, 'error': err, 'helperStatus': f_status.result(), **static_info}
+    results, errors, threads = _run_parallel(tasks)
+    thread_map = dict(threads)
 
-        raw_list = list_res.stdout or ''
-        vpn_uuids = []
-        active_ifaces = []
-        for line in raw_list.splitlines():
-            parts = _split_nmcli_terse(line)
-            if len(parts) < 5:
-                continue
-            uuid, kind, _name, dev, st = parts[0], parts[1].lower(), parts[2], parts[3], parts[4].lower()
-            if kind in ('vpn', 'wireguard') and uuid:
-                vpn_uuids.append(uuid)
-                if st in ('activated', 'activating') and dev and dev != '--' and dev not in active_ifaces:
-                    active_ifaces.append(dev)
+    thread_map['list'].join()
+    if 'list' in errors:
+        for _, t in threads:
+            t.join()
+        raise errors['list']
+    list_res = results['list']
+    if list_res.returncode != 0:
+        for _, t in threads:
+            t.join()
+        if 'status' in errors:
+            raise errors['status']
+        err = (list_res.stderr or list_res.stdout or 'nmcli unavailable').strip()
+        return {'ok': False, 'error': err, 'helperStatus': results['status'], **static_info}
 
-        raw_details = ''
-        if vpn_uuids:
-            det_argv = [nmcli_bin, '-t', '-m', 'multiline', '-f', _NM_DETAIL_FIELDS, 'connection', 'show']
-            for u in vpn_uuids:
-                det_argv.extend(['uuid', u])
-            det_res = _run(det_argv)
-            if det_res.returncode == 0:
-                raw_details = det_res.stdout or ''
+    raw_list = list_res.stdout or ''
+    vpn_uuids = []
+    active_ifaces = []
+    for line in raw_list.splitlines():
+        parts = _split_nmcli_terse(line)
+        if len(parts) < 5:
+            continue
+        uuid, kind, _name, dev, st = parts[0], parts[1].lower(), parts[2], parts[3], parts[4].lower()
+        if kind in ('vpn', 'wireguard') and uuid:
+            vpn_uuids.append(uuid)
+            if st in ('activated', 'activating') and dev and dev != '--' and dev not in active_ifaces:
+                active_ifaces.append(dev)
 
-        dev_res = f_dev.result()
-        raw_dev = dev_res.stdout if dev_res.returncode == 0 else ''
-        for line in raw_dev.splitlines():
-            if line.startswith('GENERAL.DEVICE:'):
-                dev = line.split(':', 1)[1].strip()
-                if dev and dev not in active_ifaces and re.match(r'^(?:wg|tun|tap)', dev):
-                    active_ifaces.append(dev)
+    raw_details = ''
+    if vpn_uuids:
+        det_argv = [nmcli_bin, '-t', '-m', 'multiline', '-f', _NM_DETAIL_FIELDS, 'connection', 'show']
+        for u in vpn_uuids:
+            det_argv.extend(['uuid', u])
+        det_res = _run(det_argv)
+        if det_res.returncode == 0:
+            raw_details = det_res.stdout or ''
 
-        result = {
-            'ok': True,
-            'rawList': raw_list,
-            'rawDetails': raw_details,
-            'rawDev': raw_dev,
-            'rawResolvectl': f_res.result() if f_res else '',
-            'sysfsStats': _read_sysfs_iface_stats(active_ifaces),
-            'tailscaleRaw': f_ts.result() if f_ts else '',
-            'mullvadRaw': f_mv.result() if f_mv else '',
-            'openvpn3Raw': f_o3.result() if f_o3 else '',
-            'helperStatus': f_status.result(),
-        }
-        result.update(static_info)
-        return result
+    for _, t in threads:
+        t.join()
+    for key in ('dev', 'res', 'status', 'ts', 'mv', 'o3'):
+        if key in errors:
+            raise errors[key]
+
+    dev_res = results['dev']
+    raw_dev = dev_res.stdout if dev_res.returncode == 0 else ''
+    for line in raw_dev.splitlines():
+        if line.startswith('GENERAL.DEVICE:'):
+            dev = line.split(':', 1)[1].strip()
+            if dev and dev not in active_ifaces and re.match(r'^(?:wg|tun|tap)', dev):
+                active_ifaces.append(dev)
+
+    result = {
+        'ok': True,
+        'rawList': raw_list,
+        'rawDetails': raw_details,
+        'rawDev': raw_dev,
+        'rawResolvectl': results.get('res', ''),
+        'sysfsStats': _read_sysfs_iface_stats(active_ifaces),
+        'tailscaleRaw': results.get('ts', ''),
+        'mullvadRaw': results.get('mv', ''),
+        'openvpn3Raw': results.get('o3', ''),
+        'helperStatus': results['status'],
+    }
+    result.update(static_info)
+    return result
 
 
 def _require_root():
@@ -1055,7 +1109,7 @@ def _resolve_vpn_iface(vpn, dev_ips, used):
 def _pick_ipv4_dns(dns_list):
     for raw in dns_list or []:
         try:
-            addr = ipaddress.IPv4Address(str(raw).strip())
+            addr = _lazy('ipaddress').IPv4Address(str(raw).strip())
             if not addr.is_loopback and not addr.is_unspecified:
                 return str(addr)
         except ValueError:
@@ -1127,7 +1181,7 @@ def _discover_reconcile_uid(cli_uid=None):
     state = _read_state()
     if int(state.get('appSplitUid') or 0) > 0:
         return int(state['appSplitUid'])
-    for entry in pwd.getpwall():
+    for entry in _lazy('pwd').getpwall():
         if entry.pw_uid < 1000 or entry.pw_uid >= 65534:
             continue
         cfg = Path(entry.pw_dir) / '.config/lme-shell/settings.json'
@@ -1237,7 +1291,7 @@ def _split_nmcli_terse(line):
 def _read_user_settings_safe(uid, settings_path=None):
     """Read a user's lme-shell settings.json safely (restricting root callers to uid's config dir)."""
     try:
-        pw_dir = Path(pwd.getpwuid(uid).pw_dir)
+        pw_dir = Path(_lazy('pwd').getpwuid(uid).pw_dir)
     except KeyError:
         if os.geteuid() == 0:
             raise PermissionError(f'Unknown user uid {uid} for settings access')
@@ -1466,7 +1520,8 @@ def _wg_stats(iface, dry_run):
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(description=__doc__)
+    argparse_mod = _lazy('argparse')
+    parser = argparse_mod.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='cmd', required=True)
 
     sub.add_parser('status')
@@ -1476,8 +1531,8 @@ def build_parser():
     ks_on.add_argument('--endpoint-ip', default='')
     ks_on.add_argument('--endpoint-port', type=int, default=0)
     ks_on.add_argument('--endpoint-proto', choices=('udp', 'tcp'), default='udp')
-    ks_on.add_argument('--allow-lan', action=argparse.BooleanOptionalAction, default=True)
-    ks_on.add_argument('--allow-tailscale', action=argparse.BooleanOptionalAction, default=True)
+    ks_on.add_argument('--allow-lan', action=argparse_mod.BooleanOptionalAction, default=True)
+    ks_on.add_argument('--allow-tailscale', action=argparse_mod.BooleanOptionalAction, default=True)
     ks_on.add_argument('--dry-run', action='store_true')
 
     ks_off = sub.add_parser('killswitch-off')
@@ -1495,8 +1550,8 @@ def build_parser():
     ms_on = sub.add_parser('multi-split-apply')
     ms_on.add_argument('--slot', action='append', required=True, help='Repeatable <slot_key>:<iface> binding')
     ms_on.add_argument('--uid', type=int, default=None)
-    ms_on.add_argument('--fail-closed', action=argparse.BooleanOptionalAction, default=False)
-    ms_on.add_argument('--block-ipv6', action=argparse.BooleanOptionalAction, default=True)
+    ms_on.add_argument('--fail-closed', action=argparse_mod.BooleanOptionalAction, default=False)
+    ms_on.add_argument('--block-ipv6', action=argparse_mod.BooleanOptionalAction, default=True)
     ms_on.add_argument('--auto-revert-seconds', type=int, default=0)
     ms_on.add_argument('--dry-run', action='store_true')
 
@@ -1534,7 +1589,7 @@ def _discover_tunnel_endpoint(iface):
                         continue
                     m = re.fullmatch(r'\[([^\]]+)\]:(\d+)', parts[1]) or re.fullmatch(r'([^:]+):(\d+)', parts[1])
                     if m:
-                        ipaddress.ip_address(m.group(1))
+                        _lazy('ipaddress').ip_address(m.group(1))
                         return m.group(1), int(m.group(2)), 'udp'
         except (OSError, ValueError, subprocess.SubprocessError):
             pass
@@ -1567,16 +1622,60 @@ def _discover_tunnel_endpoint(iface):
                         if pm2:
                             port = int(pm2.group(1))
                     proto = 'tcp' if re.search(r'\bproto-tcp\s*=\s*yes\b', blob) else 'udp'
-                    ipaddress.ip_address(host)
+                    _lazy('ipaddress').ip_address(host)
                     return host, port, proto
         except (OSError, ValueError, subprocess.SubprocessError):
             pass
     return '', 0, 'udp'
 
 
-def main():
+def _fast_parse_readonly(argv):
+    """Parse hot read-only subcommands (`status`, `snapshot`) without importing argparse."""
+    if not argv or any(tok in ('-h', '--help') for tok in argv):
+        return None
+    cmd = argv[0]
+    if cmd == 'status' and len(argv) == 1:
+        return ('status', False, '')
+    if cmd == 'snapshot':
+        include_static = False
+        providers = ''
+        i = 1
+        while i < len(argv):
+            tok = argv[i]
+            if tok == '--include-static':
+                include_static = True
+                i += 1
+            elif tok == '--providers' and i + 1 < len(argv):
+                providers = argv[i + 1]
+                i += 2
+            elif tok.startswith('--providers='):
+                providers = tok.split('=', 1)[1]
+                i += 1
+            else:
+                return None
+        return ('snapshot', include_static, providers)
+    return None
+
+
+def main(argv=None):
+    raw_argv = sys.argv[1:] if argv is None else list(argv)
+    fast = _fast_parse_readonly(raw_argv)
+    if fast is not None:
+        cmd, include_static, providers_raw = fast
+        try:
+            if cmd == 'status':
+                result = _status()
+            else:
+                provs = [p.strip() for p in (providers_raw or '').split(',') if p.strip()]
+                result = _snapshot(include_static=include_static, providers=provs)
+            print(json.dumps(result))
+            return 0
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+            sys.stderr.write(f'VPN control: {error}\n')
+            return 1
+
     parser = build_parser()
-    args = parser.parse_args()
+    args = parser.parse_args(raw_argv)
     try:
         if args.cmd == 'status':
             result = _status()

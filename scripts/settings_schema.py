@@ -1,7 +1,6 @@
 """Read-only preference schema metadata assembled from config descriptors."""
 
 from collections.abc import Mapping
-import copy
 from functools import lru_cache
 import json
 import math
@@ -25,9 +24,9 @@ def freeze(value):
 def thaw(value):
     if isinstance(value, Mapping):
         return {k: thaw(v) for k, v in value.items()}
-    if isinstance(value, tuple):
+    if isinstance(value, (list, tuple)):
         return [thaw(v) for v in value]
-    return copy.deepcopy(value)
+    return value
 
 
 def assemble(legacy, fragments):
@@ -186,7 +185,7 @@ class Schema:
         }
         resolvers = {**builtin, **self._resolvers}
         return {
-            key: copy.deepcopy(resolvers[definition["defaultResolver"]](key))
+            key: thaw(resolvers[definition["defaultResolver"]](key))
             if "defaultResolver" in definition
             else thaw(definition["default"])
             for key, definition in self.definitions.items()

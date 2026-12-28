@@ -5,7 +5,6 @@
 # REL: scripts/storage.py, scripts/settings_schema.py, qml/services/StorageState.qml
 from __future__ import annotations
 
-import copy
 from functools import lru_cache
 import json
 import math
@@ -15,7 +14,6 @@ import re
 import sys
 import threading
 import time
-from typing import Any
 
 from storage import (
     CommandError,
@@ -26,7 +24,7 @@ from storage import (
 )
 
 
-def clock_minutes(value: Any) -> int:
+def clock_minutes(value: object) -> int:
     if not isinstance(value, str) or not re.fullmatch(
         r"(?:[01]\d|2[0-3]):[0-5]\d", value
     ):
@@ -35,7 +33,7 @@ def clock_minutes(value: Any) -> int:
     return hour * 60 + minute
 
 
-def location(value: Any) -> dict[str, Any]:
+def location(value: object) -> dict[str, object]:
     if value == {}:
         return {}
     if (
@@ -130,7 +128,7 @@ def _catalog_bar_and_gestures() -> tuple[frozenset[str], frozenset[str]]:
     return BASE_BAR_MODULES | bars, gestures
 
 
-def _vpn_profile_uuid(value: Any) -> str:
+def _vpn_profile_uuid(value: object) -> str:
     if not isinstance(value, str):
         raise ValueError("Invalid VPN profile UUID")
     cleaned = value.strip().lower()
@@ -141,19 +139,19 @@ def _vpn_profile_uuid(value: Any) -> str:
     raise ValueError("Invalid VPN profile UUID")
 
 
-def _vpn_kill_switch_mode(value: Any) -> str:
+def _vpn_kill_switch_mode(value: object) -> str:
     if isinstance(value, str) and value in ("off", "allow-lan", "strict"):
         return value
     raise ValueError("Invalid VPN kill switch mode")
 
 
-def _vpn_split_mode(value: Any) -> str:
+def _vpn_split_mode(value: object) -> str:
     if isinstance(value, str) and value in ("off", "inclusive", "bypass", "vpn-only"):
         return value
     raise ValueError("Invalid VPN split mode")
 
 
-def _vpn_split_apps(value: Any) -> list[str]:
+def _vpn_split_apps(value: object) -> list[str]:
     if not isinstance(value, list) or len(value) > 100:
         raise ValueError("Invalid VPN split apps list")
     result: list[str] = []
@@ -167,7 +165,7 @@ def _vpn_split_apps(value: Any) -> list[str]:
     return result
 
 
-def _vpn_country_key(value: Any) -> str:
+def _vpn_country_key(value: object) -> str:
     if not isinstance(value, str):
         raise ValueError("Invalid VPN country slot key")
     cleaned = value.strip().lower()
@@ -176,10 +174,10 @@ def _vpn_country_key(value: Any) -> str:
     raise ValueError("Invalid VPN country slot key")
 
 
-def _vpn_country_presets(value: Any) -> list[dict[str, Any]]:
+def _vpn_country_presets(value: object) -> list[dict[str, object]]:
     if not isinstance(value, list) or len(value) > 64:
         raise ValueError("Invalid VPN country presets list")
-    result: list[dict[str, Any]] = []
+    result: list[dict[str, object]] = []
     seen_ids: set[str] = set()
     for item in value:
         if not isinstance(item, dict):
@@ -213,10 +211,10 @@ def _vpn_country_presets(value: Any) -> list[dict[str, Any]]:
     return result
 
 
-def _vpn_app_routes(value: Any) -> dict[str, dict[str, Any]]:
+def _vpn_app_routes(value: object) -> dict[str, dict[str, object]]:
     if not isinstance(value, dict) or len(value) > 100:
         raise ValueError("Invalid VPN app routes map")
-    result: dict[str, dict[str, Any]] = {}
+    result: dict[str, dict[str, object]] = {}
     for app_id, entry in value.items():
         if not isinstance(app_id, str) or not re.fullmatch(
             r"[A-Za-z0-9_.:-]{1,128}", app_id
@@ -230,72 +228,72 @@ def _vpn_app_routes(value: Any) -> dict[str, dict[str, Any]]:
     return result
 
 
-def _search_roots(value: Any) -> Any:
+def _search_roots(value: object) -> object:
     from file_search import roots as search_roots
 
     return search_roots(value)
 
 
-def _resolve_glass(_key: str) -> Any:
+def _resolve_glass(_key: str) -> object:
     from liquid_glass import DEFAULTS as GLASS_DEFAULTS
 
     return GLASS_DEFAULTS
 
 
-def _resolve_profiles(_key: str) -> Any:
+def _resolve_profiles(_key: str) -> object:
     from desktop_features import DRACULA_PROFILE
 
     return [DRACULA_PROFILE]
 
 
-def _resolve_control_layout(_key: str) -> Any:
+def _resolve_control_layout(_key: str) -> object:
     from desktop_features import DEFAULT_CONTROL_LAYOUT
 
     return DEFAULT_CONTROL_LAYOUT
 
 
-def _resolve_control_grid(_key: str) -> Any:
+def _resolve_control_grid(_key: str) -> object:
     from desktop_features import DEFAULT_CONTROL_GRID
 
     return DEFAULT_CONTROL_GRID
 
 
-def _resolve_idle_profiles(_key: str) -> Any:
+def _resolve_idle_profiles(_key: str) -> object:
     from idle_control import DEFAULT_IDLE_PROFILES
 
     return DEFAULT_IDLE_PROFILES
 
 
-def _resolve_motion(key: str) -> Any:
+def _resolve_motion(key: str) -> object:
     from desktop_features import MOTION_DEFAULTS
 
     return MOTION_DEFAULTS[key]
 
 
-def _resolve_theme(key: str) -> Any:
+def _resolve_theme(key: str) -> object:
     from desktop_features import THEME_DEFAULTS
 
     return THEME_DEFAULTS[key]
 
 
-def _resolve_palette(key: str) -> Any:
+def _resolve_palette(key: str) -> object:
     from desktop_features import PALETTE_DEFAULTS
 
     return PALETTE_DEFAULTS[key]
 
 
-def _resolve_wallpaper(key: str) -> Any:
+def _resolve_wallpaper(key: str) -> object:
     from wallpaper import DEFAULTS as WALLPAPER_DEFAULTS
 
     return WALLPAPER_DEFAULTS[key]
 
 
-def _validate_clock(value: Any) -> str:
+def _validate_clock(value: object) -> str:
     clock_minutes(value)
     return value
 
 
-def _validate_path(value: Any, *, allow_empty: bool = False) -> str:
+def _validate_path(value: object, *, allow_empty: bool = False) -> str:
     if (
         isinstance(value, str)
         and len(value) <= 4096
@@ -306,7 +304,7 @@ def _validate_path(value: Any, *, allow_empty: bool = False) -> str:
     raise ValueError("Invalid path")
 
 
-def _validate_appearance_profiles(value: Any) -> list[dict[str, Any]]:
+def _validate_appearance_profiles(value: object) -> list[dict[str, object]]:
     if not isinstance(value, list) or not 1 <= len(value) <= 20:
         raise ValueError("Invalid preference: appearanceProfiles")
     from desktop_features import DRACULA_PROFILE, appearance_profile
@@ -323,7 +321,7 @@ def _validate_appearance_profiles(value: Any) -> list[dict[str, Any]]:
     return normalized
 
 
-def _validate_bar_gestures(value: Any) -> dict[str, Any]:
+def _validate_bar_gestures(value: object) -> dict[str, object]:
     bar_modules, extra_gestures = _catalog_bar_and_gestures()
     actions = _BASE_GESTURE_ACTIONS | extra_gestures
     gestures = {"left", "right", "middle", "scrollUp", "scrollDown"}
@@ -340,11 +338,11 @@ def _validate_bar_gestures(value: Any) -> dict[str, Any]:
             for bindings in value.values()
         )
     ):
-        return copy.deepcopy(value)
+        return {k: dict(v) for k, v in value.items()}
     raise ValueError("Invalid preference: barGestures")
 
 
-def _validate_bar_layout(value: Any) -> dict[str, list[str]]:
+def _validate_bar_layout(value: object) -> dict[str, list[str]]:
     if not isinstance(value, dict) or set(value) != {"left", "center", "right"}:
         raise ValueError("Invalid preference: barLayout")
     bar_modules, _ = _catalog_bar_and_gestures()
@@ -365,7 +363,7 @@ def _validate_bar_layout(value: Any) -> dict[str, list[str]]:
     return normalized
 
 
-def _validate_tasks(value: Any) -> list[dict[str, Any]]:
+def _validate_tasks(value: object) -> list[dict[str, object]]:
     if not isinstance(value, list) or len(value) > 100:
         raise ValueError("Invalid preference: tasks")
     tasks, ids = [], set()
@@ -387,7 +385,7 @@ def _validate_tasks(value: Any) -> list[dict[str, Any]]:
     return tasks
 
 
-def _validate_wallpaper(value: Any) -> str:
+def _validate_wallpaper(value: object) -> str:
     if isinstance(value, str) and (
         value == "" or (Path(value).is_absolute() and Path(value).is_file())
     ):
@@ -395,13 +393,13 @@ def _validate_wallpaper(value: Any) -> str:
     raise ValueError("Invalid preference: wallpaper")
 
 
-def _validate_wallpaper_folder(value: Any) -> str:
+def _validate_wallpaper_folder(value: object) -> str:
     if isinstance(value, str) and len(value) <= 4096 and "\x00" not in value:
         return str(Path(value).expanduser().resolve()) if value else ""
     raise ValueError("Invalid preference: wallpaperFolder")
 
 
-def _validate_in_catalog(value: Any, attr: str, key: str) -> str:
+def _validate_in_catalog(value: object, attr: str, key: str) -> str:
     if isinstance(value, str):
         import desktop_features
 
@@ -410,7 +408,7 @@ def _validate_in_catalog(value: Any, attr: str, key: str) -> str:
     raise ValueError(f"Invalid preference: {key}")
 
 
-def _validate_display_layout(value: Any) -> list[Any]:
+def _validate_display_layout(value: object) -> list[object]:
     if value == []:
         return []
     from display_control import validate_layout
@@ -418,43 +416,47 @@ def _validate_display_layout(value: Any) -> list[Any]:
     return validate_layout(value)
 
 
-def _validate_liquid_glass(value: Any) -> Any:
+def _validate_liquid_glass(value: object) -> object:
     from liquid_glass import validate as validate_glass
 
     return validate_glass(value)
 
 
-def _validate_launchpad_entries(value: Any) -> Any:
+def _validate_launchpad_entries(value: object) -> object:
+    if value == {}:
+        return {}
     from launchpad import entries as launchpad_entries
 
     return launchpad_entries(value)
 
 
-def _validate_idle_profiles(value: Any) -> Any:
+def _validate_idle_profiles(value: object) -> object:
     from idle_control import validate_profiles
 
     return validate_profiles(value)
 
 
-def _validate_desktop_widgets(value: Any) -> Any:
+def _validate_desktop_widgets(value: object) -> object:
+    if value == {}:
+        return {}
     from desktop_widgets import widgets as desktop_widgets
 
     return desktop_widgets(value)
 
 
-def _validate_theme_overrides(value: Any, *, fonts: bool) -> Any:
+def _validate_theme_overrides(value: object, *, fonts: bool) -> object:
     from desktop_features import theme_overrides
 
     return theme_overrides(value, fonts=fonts)
 
 
-def _validate_feature_fn(value: Any, fn_name: str) -> Any:
+def _validate_feature_fn(value: object, fn_name: str) -> object:
     import desktop_features
 
     return getattr(desktop_features, fn_name)(value)
 
 
-_LEGACY_VALIDATORS: dict[str, Any] = {
+_LEGACY_VALIDATORS: dict[str, object] = {
     "liquidGlass": _validate_liquid_glass,
     "launchpadEntries": _validate_launchpad_entries,
     "themeOverrides": lambda v: _validate_theme_overrides(v, fonts=False),
@@ -520,7 +522,7 @@ def _preference_schema():
 
 
 @lru_cache(maxsize=1)
-def _default_preferences() -> dict[str, Any]:
+def _default_preferences() -> dict[str, object]:
     return _preference_schema().defaults()
 
 
@@ -529,11 +531,11 @@ def _default_preferences_json() -> str:
     return json.dumps(_default_preferences(), separators=(",", ":"))
 
 
-def _clone_defaults() -> dict[str, Any]:
+def _clone_defaults() -> dict[str, object]:
     return json.loads(_default_preferences_json())
 
 
-def __getattr__(name: str) -> Any:
+def __getattr__(name: str) -> object:
     if name == "PREFERENCE_SCHEMA":
         return _preference_schema()
     if name == "DEFAULT_PREFERENCES":
@@ -541,11 +543,11 @@ def __getattr__(name: str) -> Any:
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
-def validate_preference(key: str, value: Any) -> Any:
+def validate_preference(key: str, value: object) -> object:
     return _preference_schema().validate(key, value)
 
 
-def _validate_legacy_preference(key: str, value: Any) -> Any:
+def _validate_legacy_preference(key: str, value: object) -> object:
     if key.startswith("wallpaper") and key not in (
         "wallpaper",
         "wallpaperFolder",
@@ -582,10 +584,10 @@ class Preferences:
     def __init__(self, path: Path | None = None, preload: bool = True) -> None:
         config = Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
         self.path = path or config / "lme-shell/settings.json"
-        self.values: dict[str, Any] = {}
+        self.values: dict[str, object] = {}
         self._stamp: tuple[int, int, int] | None = None
         self._corrupt = False
-        self._unknown: dict[str, Any] = {}
+        self._unknown: dict[str, object] = {}
         self._lock = threading.RLock()
         self.revision = 0
         if preload:
@@ -604,6 +606,18 @@ class Preferences:
                 if isinstance(saved, dict):
                     values = _clone_defaults()
                     for key, value in saved.items():
+                        default_val = defaults.get(key)
+                        if (
+                            key in defaults
+                            and type(value) is type(default_val)
+                            and (
+                                type(value) in (bool, int, float, str)
+                                or value == {}
+                                or value == []
+                            )
+                            and value == default_val
+                        ):
+                            continue
                         try:
                             values[key] = validate_preference(key, value)
                         except ValueError:
@@ -636,7 +650,7 @@ class Preferences:
                     self.values = _clone_defaults()
                 self._corrupt = True
 
-    def set(self, key: str, value: Any, token: str | None = None) -> None:
+    def set(self, key: str, value: object, token: str | None = None) -> None:
         if token is not None:
             if not isinstance(token, str):
                 raise ValueError("Invalid setting token")
@@ -661,7 +675,7 @@ class Preferences:
         self.update({key: value}, token=token)
 
     def update(
-        self, values: dict[str, Any], token: str | None = None, backup: bool = False
+        self, values: dict[str, object], token: str | None = None, backup: bool = False
     ) -> Path | None:
         with self._lock:
             values = dict(values)
@@ -723,7 +737,7 @@ class Preferences:
                 self._write({**self.values, **values})
                 return backup_path
 
-    def _write(self, updated: dict[str, Any]) -> None:
+    def _write(self, updated: dict[str, object]) -> None:
         import tempfile
 
         temporary: str | None = None
@@ -755,7 +769,7 @@ class Preferences:
                 os.unlink(temporary)
 
 
-def reply(ok: bool, **payload: Any) -> int:
+def reply(ok: bool, **payload: object) -> int:
     print(
         json.dumps(dict(ok=ok, **payload), ensure_ascii=False, separators=(",", ":")),
         flush=True,

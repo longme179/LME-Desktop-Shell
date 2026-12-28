@@ -3,11 +3,7 @@
 import os
 from pathlib import Path
 import re
-import shlex
-import shutil
-import subprocess
 import time
-from detached_log import start_detached
 
 
 def entries(value):
@@ -21,6 +17,7 @@ def entries(value):
         if kind not in ('command','bash') or type(terminal) is not bool: raise ValueError('Choose a command type and launch mode')
         if not isinstance(cwd,str) or len(cwd)>4096 or any(ord(c)<32 for c in cwd) or cwd and not Path(cwd).expanduser().is_absolute(): raise ValueError('Working directory must be an absolute path, or empty')
         if kind=='command':
+            import shlex
             try: argv=shlex.split(command)
             except ValueError as exc: raise ValueError('Command quotes are incomplete') from exc
             if not argv or not argv[0]: raise ValueError('Choose an executable')
@@ -42,6 +39,10 @@ class Launchpad:
         return {key:{k:v for k,v in job.items() if k!='process'} for key,job in self.jobs.items()}
 
     def run(self,key,items,terminal,mode=None):
+        import shlex
+        import shutil
+        import subprocess
+        from detached_log import start_detached
         if key not in items: raise ValueError('This Launchpad command no longer exists')
         self.snapshot()
         if self.jobs.get(key,{}).get('running'): raise ValueError('This command is already running')
