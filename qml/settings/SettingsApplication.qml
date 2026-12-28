@@ -13,6 +13,7 @@ ShellRoot {
     property bool initialized: false
     property bool startupFailed: false
     property string requestedPage: Quickshell.env("LME_SETTINGS_PAGE") || "appearance"
+    property string requestedTarget: Quickshell.env("LME_SETTINGS_TARGET") || ""
     property bool shown: true
     property int lingerMs: Number(Quickshell.env("LME_SETTINGS_LINGER_MS") || 60000)
     function close() {
@@ -27,7 +28,17 @@ ShellRoot {
         target: "settings"
         function openPage(page: string): bool {
             if (page) root.requestedPage = FeatureCatalog.settled ? SettingsRegistry.page(page).key : page;
-            if (view.item) (view.item as SettingsView).navigate(root.requestedPage);
+            root.requestedTarget = "";
+            if (view.item) (view.item as SettingsView).navigate(root.requestedPage, "");
+            window.minimized = false;
+            root.shown = true;
+            linger.stop();
+            return window.visible && !window.minimized;
+        }
+        function openPageTarget(page: string, target: string): bool {
+            if (page) root.requestedPage = FeatureCatalog.settled ? SettingsRegistry.page(page).key : page;
+            root.requestedTarget = String(target || "");
+            if (view.item) (view.item as SettingsView).navigate(root.requestedPage, root.requestedTarget);
             window.minimized = false;
             root.shown = true;
             linger.stop();
@@ -61,7 +72,12 @@ ShellRoot {
             active: root.initialized
             // Sync load while hidden: Quickshell's async incubator paces to ~1/3 frame while animating.
             asynchronous: false
-            sourceComponent: SettingsView { page: root.requestedPage; active: root.shown; onCloseRequested: root.close() }
+            sourceComponent: SettingsView {
+                page: root.requestedPage
+                pageTarget: root.requestedTarget
+                active: root.shown
+                onCloseRequested: root.close()
+            }
         }
         UndoCard {
             opaqueGlass: true

@@ -96,17 +96,17 @@ MotionPopup {
                 id: groups; width: parent.width - 8; spacing: 14
                 NetworkProfilesGroup { Layout.fillWidth: true; controller: root; title: "VPN & WireGuard"; entries: root.profiles.filter(p => p.kind === "vpn" || p.kind === "wireguard") }
                 NetworkProfilesGroup { Layout.fillWidth: true; controller: root; title: "Ethernet"; entries: root.profiles.filter(p => p.kind === "ethernet") }
-                LabelText { text: "IP addresses, DNS and VPN authentication are edited in the system network editor."; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Theme.labelSize }
+                LabelText { text: "IP addresses, DNS, routes and Wi-Fi sharing are edited in Network settings."; color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Theme.labelSize }
                 NetworkProfilesGroup { Layout.fillWidth: true; controller: root; title: "Hotspot"; entries: root.profiles.filter(p => p.kind === "hotspot") }
                 LabelText {
-                    text: "Create a secure shared hotspot profile in Advanced network settings. Starting it requires a fresh warning; a running hotspot does not prove Internet access."
+                    text: "Create a secure shared hotspot profile in Network settings. Starting it requires a fresh warning; a running hotspot does not prove Internet access."
                     color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: Theme.labelSize
                 }
             }
         }
         LiquidButton {
             text: "Advanced network settings"; Layout.fillWidth: true
-            onClicked: { ShellState.closePanels(); ShellState.run("openSettings",{target:"network"}); }
+            onClicked: { root.close(); ShellState.openSettingsPage("network"); }
         }
     }
     MotionPopup {

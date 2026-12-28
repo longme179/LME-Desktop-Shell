@@ -1883,5 +1883,194 @@ class TestPowerModelJs(unittest.TestCase):
         self.assertEqual(res["badEnum"], "")
 
 
+class TestWifiQrJs(unittest.TestCase):
+    MOD = "qml/services/WifiQr.js"
+
+    def test_escape_and_wifi_payload_formatting(self):
+        res = _run_node(
+            self.MOD,
+            "(() => ({"
+            "  esc: escapeWifiField('a\\\\b;c,d:e\"f'),"
+            "  wpa: wifiPayload('Home;5G', 'p:a\"s\\\\s', 'wpa-psk', false),"
+            "  saeHidden: wifiPayload('Corp', 'secret,123', 'sae', true),"
+            "  openNet: wifiPayload('FreeWifi', 'ignored', 'none', false),"
+            "  openBlank: wifiPayload('Cafe', '', '', true)"
+            "}))()",
+        )
+        self.assertEqual(res["esc"], 'a\\\\b\\;c\\,d\\:e\\"f')
+        self.assertEqual(res["wpa"], 'WIFI:T:WPA;S:Home\\;5G;P:p\\:a\\"s\\\\s;H:false;;')
+        self.assertEqual(res["saeHidden"], "WIFI:T:WPA;S:Corp;P:secret\\,123;H:true;;")
+        self.assertEqual(res["openNet"], "WIFI:T:nopass;S:FreeWifi;H:false;;")
+        self.assertEqual(res["openBlank"], "WIFI:T:nopass;S:Cafe;H:true;;")
+
+    def test_encode_wifi_geometry_finders_timing_dark_module_and_utf8(self):
+        res = _run_node(
+            self.MOD,
+            "(() => {"
+            "  const checkFinder = (m, size, top, left) => {"
+            "    for (let dr = 0; dr < 7; dr++) {"
+            "      for (let dc = 0; dc < 7; dc++) {"
+            "        const expected = (dr === 0 || dr === 6 || dc === 0 || dc === 6 || (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)) ? 1 : 0;"
+            "        if (m[(top + dr) * size + (left + dc)] !== expected) return false;"
+            "      }"
+            "    }"
+            "    return true;"
+            "  };"
+            "  const checkTiming = (m, size) => {"
+            "    for (let p = 8; p < size - 8; p++) {"
+            "      const exp = p % 2 === 0 ? 1 : 0;"
+            "      if (m[6 * size + p] !== exp || m[p * size + 6] !== exp) return false;"
+            "    }"
+            "    return true;"
+            "  };"
+            "  const q = encodeWifi('Nokia 3310 của Long', 'pass1234', 'wpa-psk', false);"
+            "  const expectedSize = 21 + 4 * (q.version - 1);"
+            "  const binaryOnly = q.modules.every(v => v === 0 || v === 1);"
+            "  const catchErr = fn => { try { fn(); return ''; } catch (e) { return String(e.message || e); } };"
+            "  const v10 = encodeMatrix('x'.repeat(213));"
+            "  return {"
+            "    version: q.version,"
+            "    size: q.size,"
+            "    expectedSize,"
+            "    len: q.modules.length,"
+            "    binaryOnly,"
+            "    fTL: checkFinder(q.modules, q.size, 0, 0),"
+            "    fTR: checkFinder(q.modules, q.size, 0, q.size - 7),"
+            "    fBL: checkFinder(q.modules, q.size, q.size - 7, 0),"
+            "    timing: checkTiming(q.modules, q.size),"
+            "    darkMod: q.modules[(q.size - 8) * q.size + 8],"
+            "    payload: q.payload,"
+            "    v10Version: v10.version,"
+            "    v10Size: v10.size,"
+            "    emptyErr: catchErr(() => encodeMatrix('')),"
+            "    overErr: catchErr(() => encodeMatrix('x'.repeat(214))),"
+            "    utf8OverErr: catchErr(() => encodeMatrix('ệ'.repeat(72)))"
+            "  };"
+            "})()",
+        )
+        self.assertEqual(res["size"], res["expectedSize"])
+        self.assertEqual(res["len"], res["size"] * res["size"])
+        self.assertTrue(res["binaryOnly"])
+        self.assertTrue(res["fTL"])
+        self.assertTrue(res["fTR"])
+        self.assertTrue(res["fBL"])
+        self.assertTrue(res["timing"])
+        self.assertEqual(res["darkMod"], 1)
+        self.assertEqual(res["payload"], "WIFI:T:WPA;S:Nokia 3310 của Long;P:pass1234;H:false;;")
+        self.assertEqual(res["v10Version"], 10)
+        self.assertEqual(res["v10Size"], 57)
+        self.assertIn("empty", res["emptyErr"].lower())
+        self.assertIn("213", res["overErr"])
+        self.assertIn("213", res["utf8OverErr"])
+
+    def test_iso18004_decode_and_reed_solomon_syndromes_across_versions(self):
+        samples = [
+            "Hi",
+            "WIFI:T:WPA;S:Nokia 3310 của Long;P:pass1234;H:false;;",
+            "WIFI:T:WPA;S:" + ("A" * 28) + ";P:" + ("B" * 63) + ";H:true;;",
+            "v10-" + ("Z" * 209),
+        ]
+        res = _run_node(
+            self.MOD,
+            f"(() => {{"
+            f"  const samples = {json.dumps(samples)};"
+            f"  function gfPow(base, exp) {{"
+            f"    let r = 1;"
+            f"    for (let i = 0; i < exp; i++) r = gfMul(r, base);"
+            f"    return r;"
+            f"  }}"
+            f"  function decodeOne(text) {{"
+            f"    const q = encodeMatrix(text);"
+            f"    const s = q.size, m = q.modules, v = q.version, spec = VERSION_SPECS[v];"
+            f"    const c1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];"
+            f"    const c2 = [[s-1,8],[s-2,8],[s-3,8],[s-4,8],[s-5,8],[s-6,8],[s-7,8],[8,s-8],[8,s-7],[8,s-6],[8,s-5],[8,s-4],[8,s-3],[8,s-2],[8,s-1]];"
+            f"    let fmt1 = 0, fmt2 = 0;"
+            f"    for (let k = 0; k < 15; k++) {{"
+            f"      fmt1 = (fmt1 << 1) | m[c1[k][0] * s + c1[k][1]];"
+            f"      fmt2 = (fmt2 << 1) | m[c2[k][0] * s + c2[k][1]];"
+            f"    }}"
+            f"    if (fmt1 !== fmt2) throw new Error('format copies differ');"
+            f"    const unmaskedFmt = fmt1 ^ 0x5412;"
+            f"    const ecLevel = (unmaskedFmt >> 13) & 3;"
+            f"    const mask = (unmaskedFmt >> 10) & 7;"
+            f"    if (ecLevel !== 0) throw new Error('expected EC M (0), got ' + ecLevel);"
+            f"    const isFn = new Array(s * s).fill(0);"
+            f"    const mark = (r, c) => {{ if (r >= 0 && r < s && c >= 0 && c < s) isFn[r * s + c] = 1; }};"
+            f"    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) mark(r, c);"
+            f"    for (let r = 0; r < 9; r++) for (let c = s - 8; c < s; c++) mark(r, c);"
+            f"    for (let r = s - 8; r < s; r++) for (let c = 0; c < 9; c++) mark(r, c);"
+            f"    for (let p = 8; p < s - 8; p++) {{ mark(6, p); mark(p, 6); }}"
+            f"    for (const ar of spec.align) for (const ac of spec.align) {{"
+            f"      if ((ar < 9 && ac < 9) || (ar < 9 && ac >= s - 8) || (ar >= s - 8 && ac < 9)) continue;"
+            f"      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) mark(ar + dr, ac + dc);"
+            f"    }}"
+            f"    if (v >= 7) {{"
+            f"      for (let i = 0; i < 18; i++) {{ const a = Math.floor(i / 3), b = s - 11 + (i % 3); mark(b, a); mark(a, b); }}"
+            f"    }}"
+            f"    const bits = [];"
+            f"    let up = true;"
+            f"    for (let col = s - 1; col > 0; col -= 2) {{"
+            f"      if (col === 6) col--;"
+            f"      for (let step = 0; step < s; step++) {{"
+            f"        const r = up ? s - 1 - step : step;"
+            f"        for (let dx = 0; dx < 2; dx++) {{"
+            f"          const c = col - dx;"
+            f"          if (isFn[r * s + c]) continue;"
+            f"          let b = m[r * s + c];"
+            f"          if (maskBit(mask, r, c)) b ^= 1;"
+            f"          bits.push(b);"
+            f"        }}"
+            f"      }}"
+            f"      up = !up;"
+            f"    }}"
+            f"    const cw = [];"
+            f"    for (let i = 0; i + 8 <= bits.length; i += 8) {{"
+            f"      let val = 0;"
+            f"      for (let k = 0; k < 8; k++) val = (val << 1) | bits[i + k];"
+            f"      cw.push(val);"
+            f"    }}"
+            f"    const totalBlocks = spec.g1Count + spec.g2Count;"
+            f"    const dataBlocks = [], ecBlocks = [];"
+            f"    for (let i = 0; i < totalBlocks; i++) {{ dataBlocks.push([]); ecBlocks.push([]); }}"
+            f"    let pos = 0;"
+            f"    const maxD = Math.max(spec.g1Data, spec.g2Data);"
+            f"    for (let d = 0; d < maxD; d++) {{"
+            f"      for (let b = 0; b < totalBlocks; b++) {{"
+            f"        const lim = b < spec.g1Count ? spec.g1Data : spec.g2Data;"
+            f"        if (d < lim) dataBlocks[b].push(cw[pos++]);"
+            f"      }}"
+            f"    }}"
+            f"    for (let e = 0; e < spec.ecPerBlock; e++) {{"
+            f"      for (let b = 0; b < totalBlocks; b++) ecBlocks[b].push(cw[pos++]);"
+            f"    }}"
+            f"    for (let b = 0; b < totalBlocks; b++) {{"
+            f"      const poly = dataBlocks[b].concat(ecBlocks[b]);"
+            f"      for (let root = 0; root < spec.ecPerBlock; root++) {{"
+            f"        let acc = 0;"
+            f"        const alpha = GF_EXP[root];"
+            f"        for (let i = 0; i < poly.length; i++) acc = gfMul(acc, alpha) ^ poly[i];"
+            f"        if (acc !== 0) throw new Error('RS syndrome non-zero in v' + v + ' block ' + b);"
+            f"      }}"
+            f"    }}"
+            f"    const flat = [].concat(...dataBlocks);"
+            f"    const dbits = [];"
+            f"    for (const byte of flat) for (let k = 7; k >= 0; k--) dbits.push((byte >> k) & 1);"
+            f"    const readBits = (start, n) => {{ let x = 0; for (let i = 0; i < n; i++) x = (x << 1) | dbits[start + i]; return x; }};"
+            f"    const mode = readBits(0, 4);"
+            f"    const cntBits = v >= 10 ? 16 : 8;"
+            f"    const count = readBits(4, cntBits);"
+            f"    const rawBytes = [];"
+            f"    for (let i = 0; i < count; i++) rawBytes.push(readBits(4 + cntBits + i * 8, 8));"
+            f"    return {{ version: v, mode, rawBytes }};"
+            f"  }}"
+            f"  return samples.map(decodeOne);"
+            f"}})()",
+        )
+        for sample, decoded in zip(samples, res):
+            self.assertEqual(decoded["mode"], 4)
+            self.assertEqual(bytes(decoded["rawBytes"]).decode("utf-8"), sample)
+        self.assertEqual([d["version"] for d in res], [1, 4, 7, 10])
+
+
 if __name__ == "__main__":
     unittest.main()

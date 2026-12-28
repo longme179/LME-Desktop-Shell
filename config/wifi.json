@@ -4,6 +4,22 @@
     "qml/panels/WifiWidget.qml",
     "qml/panels/WifiPanel.qml",
     "qml/panels/NetworkConnectionsPopup.qml",
-    "qml/panels/NetworkProfilesGroup.qml"
-  ]
+    "qml/panels/NetworkProfilesGroup.qml",
+    "qml/features/wifi/NetworkSettingsPage.qml",
+    "qml/features/wifi/NetworkProfilesCard.qml",
+    "qml/features/wifi/NetworkProfileEditorCard.qml",
+    "qml/features/wifi/NetworkWifiShareCard.qml",
+    "qml/features/wifi/NetworkHiddenWifiDialog.qml",
+    "qml/features/wifi/NetworkHotspotDialog.qml",
+    "scripts/network_profile.py"
+  ],
+  "settingsPage": {
+    "key": "network",
+    "title": "Network",
+    "icon": "wifi",
+    "description": "Connections, IP, DNS, routes, hotspot and Wi-Fi sharing",
+    "keywords": "wifi ethernet ip ipv4 ipv6 dns gateway route dhcp manual static hidden ssid hotspot qr password networkmanager",
+    "entry": "qml/features/wifi/NetworkSettingsPage.qml",
+    "after": "vpn"
+  }
 }

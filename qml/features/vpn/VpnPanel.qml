@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import Quickshell.Io
 import "../../components"
 import "../../services"
 import "../../services/VpnModel.js" as VpnModel
@@ -78,11 +77,6 @@ GlassPanel {
     }
     Component.onCompleted: {
         if (presented && !ShellState.demo) ShellState.run("vpnRefresh");
-    }
-
-    Process {
-        id: nmEditorProc
-        command: ["nm-connection-editor"]
     }
 
     ColumnLayout {
@@ -629,8 +623,8 @@ GlassPanel {
                 onClicked: ShellState.openSettingsPage("vpn")
             }
             LiquidButton {
-                text: qsTr("nm-connection-editor")
-                onClicked: nmEditorProc.startDetached()
+                text: qsTr("Network settings")
+                onClicked: ShellState.openSettingsPage("network")
             }
         }
     }

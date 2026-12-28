@@ -3,6 +3,7 @@
 set -euo pipefail
 repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 page="appearance"
+target=""
 qs_args=()
 while (($#)); do
     case "$1" in
@@ -11,11 +12,17 @@ while (($#)); do
         --page)
             if (($# < 2)); then printf 'Error: --page requires a page name.\n' >&2; exit 2; fi
             page="$2"; shift ;;
-        --help|-h) printf 'Usage: scripts/settings.sh [--demo] [--daemonize] [--page utilities|appearance|elements|desktop|topbar|controlLayout|display|nightLight|wallpaper|weather|notifications|clipboard|idle|lock|keybinds|behavior|equalizer|about]\n'; exit 0 ;;
+        --target)
+            if (($# < 2)); then printf 'Error: --target requires a target id.\n' >&2; exit 2; fi
+            target="$2"; shift ;;
+        --help|-h) printf 'Usage: scripts/settings.sh [--demo] [--daemonize] [--page utilities|appearance|elements|desktop|topbar|controlLayout|display|nightLight|wallpaper|weather|notifications|clipboard|idle|lock|keybinds|behavior|equalizer|vpn|network|about] [--target <id>]\n'; exit 0 ;;
         *) printf 'Error: unknown argument: %s\n' "$1" >&2; exit 2 ;;
     esac
     shift
 done
+if [[ -n "$target" && ! "$target" =~ ^[A-Za-z0-9_.:/-]{1,128}$ ]]; then
+    printf 'Error: invalid settings target: %s\n' "$target" >&2; exit 2
+fi
 case "$page" in
     appearance|elements|topbar|controlLayout|display|behavior) ;;
     *)
@@ -54,10 +61,15 @@ export LME_QS_BINARY="$qs_binary"
 if [[ "${LME_SHELL_PREVIEW:-}" == 1 ]]; then export LME_SHELL_DEMO=1; fi
 unset LME_SHELL_PREVIEW
 export LME_SETTINGS_PAGE="$page"
+export LME_SETTINGS_TARGET="$target"
 entry="$repo_dir/settings.qml"
 if [[ "${LME_SHELL_DEMO:-}" == 1 ]]; then entry="$repo_dir/settings-demo.qml"; fi
 # Quickshell 0.3.2 can return status 0 for an IPC error; require the window's reply.
-if opened="$("$qs_binary" -p "$entry" ipc call settings openPage "$page" 2>/dev/null)"; then
+ipc_args=(openPage "$page")
+if [[ -n "$target" ]]; then
+    ipc_args=(openPageTarget "$page" "$target")
+fi
+if opened="$("$qs_binary" -p "$entry" ipc call settings "${ipc_args[@]}" 2>/dev/null)"; then
     if [[ "$opened" == true ]]; then
         printf '%s settings launcher: openPage=true\n' "$(date -Is)" >&2
         if [[ "${LME_SHELL_DEMO:-}" != 1 ]] && command -v niri >/dev/null 2>&1; then

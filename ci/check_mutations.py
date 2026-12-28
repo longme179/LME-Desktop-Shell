@@ -389,6 +389,20 @@ MUTANTS = [
         "new": "        if False: raise ValueError('Enter dimensions such as 1920x1080')",
         "test": "ci/unit/test_remaining_scripts.py",
     },
+    {
+        "name": "network_profile.drop_ipv4_cidr_check",
+        "file": "scripts/network_profile.py",
+        "old": '        if not isinstance(entry, str) or "/" not in entry:',
+        "new": "        if not isinstance(entry, str):",
+        "test": "ci/unit/test_network_profile.py",
+    },
+    {
+        "name": "WifiQr.js_drop_escape",
+        "file": "qml/services/WifiQr.js",
+        "old": '    return String(value === null || value === undefined ? "" : value).replace(/([\\\\;,:"])/g, "\\\\$1");',
+        "new": '    return String(value === null || value === undefined ? "" : value);',
+        "test": "ci/unit/test_qml_js_logic.py",
+    },
 ]
 
 COPY_DIRS = ("ci", "scripts", "config", "qml")

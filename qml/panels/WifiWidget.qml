@@ -217,7 +217,7 @@ ColumnLayout {
                     selected: true
                     enabled: !root.busy && !!root.network.enabled
                     onClicked: {
-                        if (savedAp.modelData.enterprise) ShellState.run("openSettings", {target: "network"});
+                        if (savedAp.modelData.enterprise) ShellState.openSettingsPage("network");
                         else root.connectDirectly(savedAp.modelData, savedAp.modelData.savedUuid ? "wifiSaved" : "wifiConnect");
                     }
                 }
@@ -278,7 +278,7 @@ ColumnLayout {
                     text: "Connect"
                     enabled: !root.busy && !!root.network.enabled
                     onClicked: {
-                        if (ap.modelData.enterprise) ShellState.run("openSettings", {target: "network"});
+                        if (ap.modelData.enterprise) ShellState.openSettingsPage("network");
                         else if (!ap.modelData.secured) root.connectDirectly(ap.modelData, "wifiConnect");
                         else root.openPasswordPrompt(ap.modelData, "");
                     }
@@ -340,7 +340,7 @@ ColumnLayout {
         }
         LiquidButton {
             text: "Advanced"
-            onClicked: ShellState.run("openSettings", {target: "network"})
+            onClicked: ShellState.openSettingsPage("network")
         }
     }
 

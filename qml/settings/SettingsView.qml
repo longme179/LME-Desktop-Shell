@@ -10,6 +10,7 @@ import "../theme"
 Item {
     id: root
     property string page: "appearance"
+    property string pageTarget: ""
     property bool active: true
     property bool suppressVisual: false
     property string role: "settingsFill"
@@ -25,10 +26,25 @@ Item {
     readonly property var results: availablePages.length && search.text.trim().length > 0
         ? SettingsRegistry.search(search.text)
         : availablePages
-    function navigate(key) {
-        if (key === page) return;
-        history = history.concat(page); page = SettingsRegistry.page(key).key;
-        search.clear(); pageScroll.contentY = 0;
+    function syncPageTarget() {
+        const current = pageLoader.item;
+        if (current && "pageTarget" in current) current.pageTarget = root.pageTarget;
+    }
+    onPageTargetChanged: syncPageTarget()
+    function navigate(key, target) {
+        const resolved = SettingsRegistry.page(key).key;
+        const nextTarget = target !== undefined && target !== null ? String(target) : "";
+        if (resolved === page) {
+            if (target !== undefined) pageTarget = nextTarget;
+            syncPageTarget();
+            return;
+        }
+        history = history.concat(page);
+        page = resolved;
+        pageTarget = nextTarget;
+        search.clear();
+        pageScroll.contentY = 0;
+        syncPageTarget();
     }
     PageNavigation { target: pageLoader.item; onRequested: pageId => root.navigate(pageId) }
     function goBack() {
@@ -157,6 +173,10 @@ Item {
                     readonly property var legacy: ({topbar: barPage, display: displayPage, controlLayout: controlPage, elements: elementsPage, behavior: behaviorPage, appearance: appearancePage})
                     resolve: key => { const entry = SettingsRegistry.page(key).entry; return entry ? FeatureCatalog.component(entry) : legacy[key] || appearancePage; }
                     asyncPages: true
+                    onItemChanged: root.syncPageTarget()
+                    onPageLoaded: item => {
+                        if (item && "pageTarget" in item) item.pageTarget = root.pageTarget;
+                    }
                 }
             }
         }

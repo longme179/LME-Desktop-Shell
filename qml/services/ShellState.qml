@@ -20,6 +20,12 @@ QtObject {
     )
     readonly property var audioDevices: NativeState.audioDevices(snapshot.audioDevices)
     readonly property var networkConnections: NativeState.networkConnections(snapshot.networkConnections)
+    readonly property var networkProfiles: demo
+        ? (snapshot.networkProfiles || {available: true, systemEditorAvailable: false, devices: [], profiles: [], error: ""})
+        : (NetworkInventoryState.profileStore || {available: false, systemEditorAvailable: false, devices: [], profiles: [], error: ""})
+    readonly property var wifiSecretState: demo
+        ? (snapshot.wifiSecret || {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""})
+        : (NetworkInventoryState.wifiSecret || {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""})
     readonly property var vpn: NativeState.vpn(snapshot.vpn)
     readonly property var keybinds: NativeState.keybinds(snapshot.keybinds)
     readonly property var niri: NativeState.niri(snapshot.niri, draggingWindow)
@@ -108,6 +114,7 @@ QtObject {
     property bool powerOpen: false
     property bool settingsOpen: false
     property string settingsPage: "appearance"
+    property string settingsTarget: ""
     property bool trayOpen: false
     property bool overviewOpen: false
     property bool catalogPanelOpen: false
@@ -360,11 +367,12 @@ QtObject {
         return FeatureCatalog.featureEnabled(id);
     }
 
-    function openSettingsPage(page) {
+    function openSettingsPage(page, target) {
         if (!settingsPageAvailable(page))
             return;
         closePanels();
         settingsPage = page;
+        settingsTarget = target !== undefined && target !== null ? String(target) : "";
         if (demo) {
             panelKind = "settings";
             settingsOpen = true;
@@ -470,7 +478,13 @@ QtObject {
         "networkConnect",
         "networkDisconnect",
         "networkHotspotStart",
-        "networkEdit"
+        "networkEdit",
+        "networkProfileSave",
+        "networkProfileDelete",
+        "networkJoinHidden",
+        "networkHotspotSave",
+        "networkProfileConnect",
+        "networkProfileDisconnect"
     ]
 
     function nativeOwner(action) {
@@ -574,6 +588,7 @@ QtObject {
             } else if (
                 LocalOpsState.handles(action)
                 && (!settingsApp
+                    || action === "copyText"
                     || action === "launchpadRun"
                     || action === "launcherHistoryClear"
                     || action === "notifyTest")
@@ -638,6 +653,9 @@ QtObject {
         "audioDevicesRefresh",
         "networkRefresh",
         "networkHotspotPlan",
+        "networkProfilesInspect",
+        "networkWifiSecret",
+        "networkWifiSecretClear",
         "vpnRefresh",
         "keybindRefresh",
         "idleRefresh",
@@ -825,6 +843,12 @@ QtObject {
             root.run(action, payload);
         }
     }
+    property Connections networkInventoryLink: Connections {
+        target: NetworkInventoryState
+        function onEditRequested(uuid) {
+            root.openSettingsPage("network", uuid);
+        }
+    }
     property Connections vpnPresetsLink: Connections {
         target: VpnState
         function onPresetsMerged(items) {
@@ -866,7 +890,9 @@ QtObject {
             Quickshell.shellPath("scripts/settings.sh"),
             "--daemonize",
             "--page",
-            root.settingsPage
+            root.settingsPage,
+            "--target",
+            root.settingsTarget
         ]
         stdout: SplitParser {
             onRead: data => console.log("Settings:", data)

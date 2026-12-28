@@ -1,6 +1,7 @@
 // REL: qml/services/NetworkModel.js, qml/services/NetworkPlans.js, qml/services/CommandRunner.qml
 pragma Singleton
 import QtQuick
+import Quickshell
 import "NetworkModel.js" as NetworkModel
 import "NetworkPlans.js" as NetworkPlans
 
@@ -10,6 +11,23 @@ QtObject {
     property var section: null
     property var activation: null
     property CommandRunner tools: CommandRunner { id: runner }
+    property CommandRunner profileRunner: CommandRunner { id: profileRunner }
+    property var profileStore: ({
+        available: false,
+        systemEditorAvailable: false,
+        devices: [],
+        profiles: [],
+        error: ""
+    })
+    property var wifiSecret: ({
+        uuid: "",
+        ssid: "",
+        security: "",
+        hidden: false,
+        password: "",
+        error: ""
+    })
+    signal editRequested(string uuid)
 
     readonly property var projection: {
         if (!activation) return Object.assign({}, section || {}, {operation: {}});
@@ -19,11 +37,40 @@ QtObject {
             cancelling: activation.cancelling === true}});
     }
 
-    readonly property var handledActions: ["networkRefresh", "networkConnect", "networkDisconnect", "networkHotspotPlan", "networkHotspotStart", "networkEdit", "networkCancel"]
+    readonly property var handledActions: [
+        "networkRefresh",
+        "networkConnect",
+        "networkDisconnect",
+        "networkHotspotPlan",
+        "networkHotspotStart",
+        "networkEdit",
+        "networkCancel",
+        "networkProfilesInspect",
+        "networkProfileSave",
+        "networkProfileDelete",
+        "networkJoinHidden",
+        "networkHotspotSave",
+        "networkWifiSecret",
+        "networkWifiSecretClear",
+        "networkProfileConnect",
+        "networkProfileDisconnect"
+    ]
     function handles(action) { return handledActions.includes(action); }
 
     function perform(action, request, done, context) {
         if (action === "networkCancel") return cancel(done);
+        if (action === "networkWifiSecretClear") {
+            wifiSecret = {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""};
+            return done(true, "");
+        }
+        if (action === "networkProfilesInspect") return runProfileOp("inspectAll", {}, false, done);
+        if (action === "networkProfileSave") return runProfileOp("updateProfile", request || {}, true, done);
+        if (action === "networkProfileDelete") return runProfileOp("deleteProfile", request || {}, true, done);
+        if (action === "networkJoinHidden") return runProfileOp("joinHidden", request || {}, true, done);
+        if (action === "networkHotspotSave") return runProfileOp("hotspotSave", request || {}, true, done);
+        if (action === "networkWifiSecret") return runProfileOp("wifiSecret", request || {}, false, done);
+        if (action === "networkProfileConnect") return toggleProfileConnection(true, request || {}, done);
+        if (action === "networkProfileDisconnect") return toggleProfileConnection(false, request || {}, done);
         try { NetworkPlans.validate(action, request); }
         catch (error) { return done(false, String(error)); }
         const deadline = Date.now() + 40000;
@@ -35,6 +82,109 @@ QtObject {
             if (mutation && action !== "networkEdit") return change(action, request, deadline, model, done);
             inspect(action, request, model, done);
         }, error => failed(error, null, done));
+    }
+
+    function runProfileOp(op, payload, refreshAfter, done) {
+        const argv = [
+            "/usr/bin/python3",
+            "-u",
+            Quickshell.shellPath("scripts/network_profile.py"),
+            "--op",
+            op,
+            "--stdin"
+        ];
+        const stdinJson = JSON.stringify(payload || {});
+        const timeoutMs = (op === "inspectAll" || op === "wifiSecret") ? 15000 : 25000;
+        profileRunner.dispatchStdin("network_profile", argv, stdinJson, timeoutMs, 2 * 1024 * 1024, (succeeded, text, error) => {
+            const parsed = profileRunner.parseLastJsonLine(text);
+            if (!succeeded || !parsed || parsed.ok !== true) {
+                const msg = (parsed && parsed.message) ? String(parsed.message) : (error || "Network profile operation failed");
+                if (op === "inspectAll") {
+                    profileStore = Object.assign({}, profileStore || {}, {
+                        available: false,
+                        error: msg
+                    });
+                } else if (op === "wifiSecret") {
+                    wifiSecret = {
+                        uuid: String((payload && payload.uuid) || ""),
+                        ssid: "",
+                        security: "",
+                        hidden: false,
+                        password: "",
+                        error: msg
+                    };
+                }
+                return done(false, msg);
+            }
+            if (op === "inspectAll") {
+                profileStore = {
+                    available: true,
+                    systemEditorAvailable: parsed.systemEditorAvailable === true,
+                    devices: Array.isArray(parsed.devices) ? parsed.devices : [],
+                    profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
+                    error: ""
+                };
+                return done(true, "");
+            }
+            if (op === "wifiSecret") {
+                wifiSecret = {
+                    uuid: String(parsed.uuid || ""),
+                    ssid: String(parsed.ssid || ""),
+                    security: String(parsed.security || ""),
+                    hidden: parsed.hidden === true,
+                    password: String(parsed.password || ""),
+                    error: ""
+                };
+                return done(true, "");
+            }
+            if (op === "deleteProfile" && wifiSecret && wifiSecret.uuid === String((payload && payload.uuid) || "")) {
+                wifiSecret = {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""};
+            }
+            const msg = String(parsed.message || "Saved");
+            const extra = parsed.uuid ? {uuid: String(parsed.uuid)} : undefined;
+            if (refreshAfter) {
+                refreshProfilesQuietly(() => done(true, msg, extra));
+            } else {
+                done(true, msg, extra);
+            }
+        });
+    }
+
+    function toggleProfileConnection(connect, request, done) {
+        let targetUuid;
+        try { targetUuid = NetworkModel.uuid(request.uuid); }
+        catch (error) { return done(false, String(error)); }
+        const argv = ["nmcli", "--wait", "15", "connection", connect ? "up" : "down", "uuid", targetUuid];
+        profileRunner.dispatch("nmcli", argv, 20000, 128 * 1024, (succeeded, _text, error) => {
+            if (!succeeded) {
+                return refreshProfilesQuietly(() => done(false, NetworkModel.safeError(error)));
+            }
+            refreshProfilesQuietly(() => done(true, connect ? "Connection activated" : "Connection disconnected", {uuid: targetUuid}));
+        });
+    }
+
+    function refreshProfilesQuietly(after) {
+        const argv = [
+            "/usr/bin/python3",
+            "-u",
+            Quickshell.shellPath("scripts/network_profile.py"),
+            "--op",
+            "inspectAll",
+            "--stdin"
+        ];
+        profileRunner.dispatchStdin("network_profile", argv, "{}", 15000, 2 * 1024 * 1024, (succeeded, text) => {
+            const parsed = profileRunner.parseLastJsonLine(text);
+            if (succeeded && parsed && parsed.ok === true) {
+                profileStore = {
+                    available: true,
+                    systemEditorAvailable: parsed.systemEditorAvailable === true,
+                    devices: Array.isArray(parsed.devices) ? parsed.devices : [],
+                    profiles: Array.isArray(parsed.profiles) ? parsed.profiles : [],
+                    error: ""
+                };
+            }
+            if (after) after();
+        });
     }
 
 
@@ -148,11 +298,11 @@ QtObject {
         if (action === "networkEdit") {
             if (model.serverId !== request.serverId || !model.profiles.some(profile => profile.uuid === request.uuid))
                 return failed("Saved connection changed; refresh before editing", model, done);
-            runner.spawnDetached(["nm-connection-editor", "--edit=" + request.uuid]);
+            editRequested(request.uuid);
         }
         const record = activation;
         install(model, "", NetworkPlans.MUTATIONS.indexOf(action) >= 0 ? hintFor(action, request) : null);
-        const message = action === "networkEdit" ? "Network editor opened" : "Network connections refreshed";
+        const message = action === "networkEdit" ? "Opening Network settings" : "Network connections refreshed";
         if (record) settleDone(record, true, message); else done(true, message);
     }
 
