@@ -13,7 +13,18 @@ SettingsCard {
     required property string serverId
     required property bool busy
 
-    readonly property var cards: Array.isArray(devices.cards) ? devices.cards : []
+    function toList(value) {
+        if (!value) return [];
+        if (Array.isArray(value)) return value;
+        if (typeof value.length === "number") {
+            const out = [];
+            for (let i = 0; i < value.length; i++) out.push(value[i]);
+            return out;
+        }
+        return [];
+    }
+
+    readonly property var cards: toList(devices.cards)
 
     title: qsTr("Hardware profiles & latency")
     description: qsTr("Switch sound card profiles and fine-tune per-port audio latency offset to sync wireless or external devices.")
@@ -34,10 +45,10 @@ SettingsCard {
             required property var modelData
 
             readonly property string cardId: String(modelData.id || "")
-            readonly property var profiles: Array.isArray(modelData.profiles) ? modelData.profiles : []
+            readonly property var profiles: root.toList(modelData.profiles)
             readonly property string activeProfile: String(modelData.activeProfile || "")
             readonly property int activeProfileIndex: profiles.findIndex(p => p && p.name === activeProfile)
-            readonly property var rawPorts: Array.isArray(modelData.ports) ? modelData.ports : []
+            readonly property var rawPorts: root.toList(modelData.ports)
             readonly property var visiblePorts: {
                 const availablePorts = rawPorts.filter(p => p && p.available !== false);
                 return availablePorts.length > 0 ? availablePorts : rawPorts;

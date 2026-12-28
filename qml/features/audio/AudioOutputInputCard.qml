@@ -15,8 +15,19 @@ SettingsCard {
 
     property string visibilityFilter: "hardware"
 
-    readonly property var sinks: Array.isArray(devices.sinks) ? devices.sinks : []
-    readonly property var rawSources: Array.isArray(devices.sources) ? devices.sources : []
+    function toList(value) {
+        if (!value) return [];
+        if (Array.isArray(value)) return value;
+        if (typeof value.length === "number") {
+            const out = [];
+            for (let i = 0; i < value.length; i++) out.push(value[i]);
+            return out;
+        }
+        return [];
+    }
+
+    readonly property var sinks: toList(devices.sinks)
+    readonly property var rawSources: toList(devices.sources)
     readonly property var filteredSources: rawSources.filter(source => {
         if (!source) return false;
         if (visibilityFilter === "hardware") return !source.isMonitor;
@@ -44,9 +55,9 @@ SettingsCard {
             ? Math.max(-1, Math.min(1, modelData.balance))
             : 0
         readonly property int currentBalancePct: Math.round(currentBalance * 100)
-        readonly property var channels: Array.isArray(modelData.channels) ? modelData.channels : []
+        readonly property var channels: root.toList(modelData.channels)
         readonly property bool hasStereoBalance: channels.length >= 2
-        readonly property var ports: Array.isArray(modelData.ports) ? modelData.ports : []
+        readonly property var ports: root.toList(modelData.ports)
         readonly property string activePort: String(modelData.activePort || "")
         readonly property int activePortIndex: ports.findIndex(p => p && p.name === activePort)
         readonly property color accentColor: isInput ? Theme.pink : Theme.cyan
