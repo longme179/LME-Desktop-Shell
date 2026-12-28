@@ -177,6 +177,20 @@ if [[ -r /proc/driver/nvidia/params ]]; then
 fi
 
 config_base="${XDG_CONFIG_HOME:-$HOME/.config}"
+repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+for helper_pair in \
+    "/usr/local/libexec/lme-shell-charge:scripts/charge_control.py:scripts/install-charge-helper.sh" \
+    "/usr/local/libexec/lme-shell-vpn:scripts/vpn_control.py:scripts/install-vpn-helper.sh"; do
+    IFS=: read -r installed_helper repo_helper installer_script <<<"$helper_pair"
+    if [[ -f "$installed_helper" && -f "$repo_dir/$repo_helper" ]]; then
+        if cmp -s "$installed_helper" "$repo_dir/$repo_helper"; then
+            printf 'OK       %-22s in sync with %s\n' "${installed_helper##*/}" "$repo_helper"
+        else
+            printf 'INFO     %-22s differs from %s; refresh with: sudo %s --install\n' \
+                "${installed_helper##*/}" "$repo_helper" "$repo_dir/$installer_script"
+        fi
+    fi
+done
 if [[ -f "$config_base/quickshell/lme-shell/shell.qml" ]]; then
     printf 'OK       installed Quickshell entry point\n'
 else

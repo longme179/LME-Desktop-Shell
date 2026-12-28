@@ -156,12 +156,17 @@ class LocalOpsTests(unittest.TestCase):
                 }),
                 encoding="utf-8",
             )
-            with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(cfg), "XDG_STATE_HOME": str(state)}):
-                res = local_ops.dispatch("launchpadRun", {"id": "echo1"})
-                self.assertTrue(res["ok"])
-                self.assertFalse(res["job"]["running"])
-                self.assertIsNotNone(res["job"]["pid"])
-                self.assertIsNotNone(res["job"]["startedAt"])
+            proc = self._run_cli(
+                "launchpadRun",
+                {"id": "echo1"},
+                env={"XDG_CONFIG_HOME": str(cfg), "XDG_STATE_HOME": str(state)},
+            )
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            res = json.loads(proc.stdout.strip())
+            self.assertTrue(res["ok"])
+            self.assertFalse(res["job"]["running"])
+            self.assertIsNotNone(res["job"]["pid"])
+            self.assertIsNotNone(res["job"]["startedAt"])
 
     def test_launch_and_notify_test(self):
         with self.assertRaises(ValueError):

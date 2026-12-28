@@ -1,11 +1,11 @@
 #!/usr/bin/python3 -I
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Read and change kernel charge controls. The privileged CLI accepts modes only."""
-import argparse
 import json
 import os
 from pathlib import Path
 import re
+import shutil
 import stat
 import time
 
@@ -88,7 +88,7 @@ class ChargeControl:
         if path is not None and not value:
             kind, path = self.discover(fresh=True)
             value = self.read(path) if path is not None else ''
-        base = {'available': path is not None, 'kind': kind, 'mode': '', 'limitPercent': None,
+        base = {'available': path is not None, 'canSet': False, 'kind': kind, 'mode': '', 'limitPercent': None,
                 'supports85': kind == 'threshold', 'writable': False,
                 'reason': 'No charge-control interface is exposed by this kernel/firmware.'}
         if path is None:
@@ -96,7 +96,7 @@ class ChargeControl:
         base.update(writable=os.access(path, os.W_OK), reason='')
         if kind == 'threshold':
             if not value.isdigit() or not (1 <= int(value) <= 100):
-                base.update(available=False, writable=False,
+                base.update(available=False, canSet=False, writable=False,
                             reason='Charge threshold could not be read from sysfs.')
                 return base
             limit = int(value)
@@ -105,7 +105,14 @@ class ChargeControl:
             base['mode'] = 'conservation' if ('[Long Life]' in value or '[Long_Life]' in value) else 'max'
         else:
             base['mode'] = 'conservation' if value == '1' else 'max'
-        if kind != 'threshold':
+        pkexec_ok = shutil.which('pkexec') is not None
+        helper_ok = trusted_helper()
+        base['canSet'] = bool(pkexec_ok and helper_ok)
+        if not pkexec_ok:
+            base['reason'] = 'Install polkit (pkexec) to change charge modes from the shell.'
+        elif not helper_ok:
+            base['reason'] = 'Install the administrator charge helper (sudo scripts/install-charge-helper.sh --install). See docs/CHARGING.md.'
+        elif kind != 'threshold':
             base['reason'] = 'Conservation uses a fixed firmware limit; this interface cannot set an exact 85%.'
         return base
 
@@ -161,6 +168,7 @@ class ChargeControl:
 
 
 def main():
+    import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('85', '100', 'status'))
     args = parser.parse_args()

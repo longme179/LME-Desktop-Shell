@@ -90,6 +90,19 @@ class TestScriptMentions(unittest.TestCase):
         self.assertEqual(ci_lib.script_mentions(text),
                          {'scripts/check.sh', 'scripts/deploy.py', 'scripts/run-gates.sh'})
 
+    def test_backticked_code_filenames_ignores_fences_and_nodejs(self):
+        doc = (
+            'Uses `prefs_store.py`, `ShellState.qml`, `PowerModel.js`, `check.sh`, and `Node.js`.\n'
+            '```bash\n'
+            'echo `deleted_fenced.py`\n'
+            '```\n'
+            'Also mentions `deploy_*.py` wildcard and `docs/STATE.md`.\n'
+        )
+        self.assertEqual(
+            ci_lib.backticked_code_filenames(doc),
+            {'prefs_store.py', 'ShellState.qml', 'PowerModel.js', 'check.sh'},
+        )
+
 
 class TestStateBudget(unittest.TestCase):
     def test_within_budget_passes(self):
