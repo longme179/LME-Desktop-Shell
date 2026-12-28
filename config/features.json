@@ -16,7 +16,7 @@
 {"id":"mirroring","descriptor":"config/mirroring.json","enabled":true,"startup":{}},
 {"id":"lyrics","descriptor":"config/lyrics.json","enabled":true,"startup":{}},
 {"id":"fileSearch","descriptor":"config/fileSearch.json","enabled":true,"startup":{}},
-{"id":"bluetooth","descriptor":"config/bluetooth.json","enabled":true,"startup":{}},
+{"id":"bluetooth","descriptor":"config/bluetooth.json","enabled":true,"startup":{"settingsPage":{"key":"bluetooth","title":"Bluetooth","icon":"bluetooth","description":"Adapters, discoverability, pairing and OBEX file transfer","keywords":"bluetooth adapter alias discoverable pair pin passkey obex send receive file transfer headphones mouse keyboard","entry":"qml/features/bluetooth/BluetoothSettingsPage.qml","after":"network"}}},
 {"id":"audio","descriptor":"config/audio.json","enabled":true,"startup":{}},
 {"id":"wifi","descriptor":"config/wifi.json","enabled":true,"startup":{"settingsPage":{"key":"network","title":"Network","icon":"wifi","description":"Connections, IP, DNS, routes, hotspot and Wi-Fi sharing","keywords":"wifi ethernet ip ipv4 ipv6 dns gateway route dhcp manual static hidden ssid hotspot qr password networkmanager","entry":"qml/features/wifi/NetworkSettingsPage.qml","after":"vpn"}}},
 {"id":"ime","descriptor":"config/ime.json","enabled":true,"startup":{"bar":{"id":"ime","title":"Input method","detail":"Active keyboard input method","icon":"applications","entry":"qml/bar/ImeModule.qml","after":"privacy"}}},

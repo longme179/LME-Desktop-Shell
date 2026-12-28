@@ -26,6 +26,14 @@ QtObject {
     readonly property var wifiSecretState: demo
         ? (snapshot.wifiSecret || {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""})
         : (NetworkInventoryState.wifiSecret || {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""})
+    readonly property var bluetoothObex: demo
+        ? (snapshot.bluetoothObex || {ready: true, receiving: false, transfer: null, incoming: {}, lastCompleted: null, error: ""})
+        : BluetoothState.obexState
+    readonly property var bluetoothAdapters: demo
+        ? ((snapshot.system && snapshot.system.bluetooth && snapshot.system.bluetooth.adapters) || [])
+        : (BluetoothState.agentAdapters.length
+            ? BluetoothState.agentAdapters
+            : ((system.bluetooth && system.bluetooth.adapters) || BluetoothState.nativeAdapters))
     readonly property var vpn: NativeState.vpn(snapshot.vpn)
     readonly property var keybinds: NativeState.keybinds(snapshot.keybinds)
     readonly property var niri: NativeState.niri(snapshot.niri, draggingWindow)
@@ -196,14 +204,14 @@ QtObject {
             EqualizerState.animationsEnabled = Qt.binding(
                 () => !root.batterySaverActive && root.preferences.animations !== false
             );
+
+            BluetoothState.preferredAdapter = Qt.binding(() => root.preferences.bluetoothAdapter || "");
+            BluetoothState.pairingAllowed = Qt.binding(
+                () => !root.demo && (root.settingsApp || root.preferences.bluetoothPairing !== false)
+            );
         }
 
         if (!root.demo && !root.settingsApp) {
-            BluetoothState.preferredAdapter = Qt.binding(() => root.preferences.bluetoothAdapter || "");
-            BluetoothState.pairingAllowed = Qt.binding(
-                () => !root.demo && !root.settingsApp && root.preferences.bluetoothPairing !== false
-            );
-
             NativeState.bluetoothAdapter = Qt.binding(() => root.preferences.bluetoothAdapter || "");
 
             LauncherState.terminal = Qt.binding(() => root.preferences.terminal || "kitty");
@@ -499,10 +507,10 @@ QtObject {
         if (WallpaperState.handles(action) && !(settingsApp && action === "wallpaperNext")) return WallpaperState;
         if (EqualizerState.handles(action)) return EqualizerState;
         if (VpnState.handles(action)) return VpnState;
+        if (BluetoothState.handles(action)) return BluetoothState;
         if (settingsApp) return null;
         if (NetworkState.handles(action)) return NetworkState;
         if (AudioState.handles(action)) return AudioState;
-        if (BluetoothState.handles(action)) return BluetoothState;
         if (PowerState.handles(action)) return PowerState;
         if (WindowState.handles(action)) return WindowState;
         if (ImeState.handles(action)) return ImeState;

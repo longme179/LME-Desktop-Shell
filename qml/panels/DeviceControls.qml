@@ -272,7 +272,7 @@ Flickable {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 8
-                        LiquidButton { text: "External settings"; Layout.fillWidth: true; onClicked: ShellState.run("openSettings", {target: "bluetooth"}) }
+                        LiquidButton { text: "Bluetooth settings"; Layout.fillWidth: true; onClicked: ShellState.openSettingsPage("bluetooth") }
                         LiquidButton { text: "Refresh"; onClicked: ShellState.run("refresh") }
                     }
                 }

@@ -44,10 +44,20 @@ function initial() {
             },
             bluetooth: {
                 available: true, enabled: true, softBlocked: false, hardBlocked: false, adapter: "/org/bluez/hci0",
-                adapters: [{path: "/org/bluez/hci0", name: "Laptop Bluetooth", enabled: true}],
+                adapters: [{
+                    path: "/org/bluez/hci0",
+                    name: "lme-demo",
+                    alias: "LME Workstation",
+                    address: "AA:BB:CC:DD:EE:FF",
+                    enabled: true,
+                    powered: true,
+                    discoverable: false,
+                    discoverableTimeout: 180,
+                    discovering: false
+                }],
                 devices: [
-                    {path: "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF", id: "bluetooth:AA:BB:CC:DD:EE:FF", name: "Headphones", kind: "headphones", paired: true, connected: true, percentage: 58, charging: null},
-                    {path: "/org/bluez/hci0/dev_11_22_33_44_55_66", id: "bluetooth:11:22:33:44:55:66", name: "MX Master Mouse", kind: "mouse", paired: true, connected: false, percentage: null, charging: null}
+                    {path: "/org/bluez/hci0/dev_AA_BB_CC_DD_EE_FF", id: "bluetooth:AA:BB:CC:DD:EE:FF", name: "Headphones", address: "AA:BB:CC:DD:EE:FF", kind: "headphones", paired: true, connected: true, percentage: 58, charging: null},
+                    {path: "/org/bluez/hci0/dev_11_22_33_44_55_66", id: "bluetooth:11:22:33:44:55:66", name: "MX Master Mouse", address: "11:22:33:44:55:66", kind: "mouse", paired: true, connected: false, percentage: null, charging: null}
                 ]
             },
             peripheralBatteries: [
@@ -153,6 +163,14 @@ function initial() {
             error: ""
         },
         wifiSecret: {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""},
+        bluetoothObex: {
+            ready: true,
+            receiving: false,
+            transfer: null,
+            incoming: {},
+            lastCompleted: null,
+            error: ""
+        },
         vpn: {
             ready: true,
             activeCount: 1,
@@ -501,6 +519,96 @@ function apply(snapshot, action, payload) {
             prof.device = prof.active ? (prof.interface || "wlp1s0") : "";
             message = prof.active ? "Connection activated" : "Connection disconnected";
         }
+    } else if (action === "bluetoothToggle") {
+        const bt = sys.bluetooth || (sys.bluetooth = initial().system.bluetooth);
+        bt.enabled = !bt.enabled;
+        const selectedPath = bt.adapter || (bt.adapters && bt.adapters[0] ? bt.adapters[0].path : "");
+        for (const a of bt.adapters || []) {
+            if (a.path === selectedPath) {
+                a.enabled = bt.enabled;
+                a.powered = bt.enabled;
+                if (!bt.enabled) { a.discoverable = false; a.discovering = false; }
+            }
+        }
+        if (!bt.enabled) {
+            for (const d of bt.devices || []) d.connected = false;
+        }
+        message = bt.enabled ? "Bluetooth turned on" : "Bluetooth turned off";
+    } else if (action === "bluetoothDevice") {
+        const bt = sys.bluetooth || (sys.bluetooth = initial().system.bluetooth);
+        const dev = (bt.devices || []).find(d => d.path === req.path);
+        if (!dev) {
+            ok = false;
+            message = "Unknown Bluetooth device";
+        } else {
+            dev.connected = req.connected === true;
+            message = dev.connected ? "Bluetooth device connected" : "Bluetooth device disconnected";
+        }
+    } else if (action === "bluetoothForget") {
+        const bt = sys.bluetooth || (sys.bluetooth = initial().system.bluetooth);
+        bt.devices = (bt.devices || []).filter(d => d.path !== req.path);
+        message = "Bluetooth device removed";
+    } else if (action === "bluetoothAdapterAlias") {
+        const bt = sys.bluetooth || (sys.bluetooth = initial().system.bluetooth);
+        const targetPath = req.adapter || bt.adapter || (bt.adapters && bt.adapters[0] ? bt.adapters[0].path : "");
+        const adapter = (bt.adapters || []).find(a => a.path === targetPath);
+        const alias = String(req.alias !== undefined ? req.alias : "").trim();
+        if (!adapter || !alias) {
+            ok = false;
+            message = "Enter a valid adapter name";
+        } else {
+            adapter.alias = alias;
+            message = "Adapter name updated";
+        }
+    } else if (action === "bluetoothDiscoverable") {
+        const bt = sys.bluetooth || (sys.bluetooth = initial().system.bluetooth);
+        const targetPath = req.adapter || bt.adapter || (bt.adapters && bt.adapters[0] ? bt.adapters[0].path : "");
+        const adapter = (bt.adapters || []).find(a => a.path === targetPath);
+        if (!adapter) {
+            ok = false;
+            message = "Bluetooth adapter not found";
+        } else {
+            adapter.discoverable = !!req.enabled;
+            if (req.timeout !== undefined && Number.isFinite(Number(req.timeout)))
+                adapter.discoverableTimeout = Math.max(0, Math.round(Number(req.timeout)));
+            message = adapter.discoverable ? "Adapter is now discoverable" : "Discoverability turned off";
+        }
+    } else if (action === "bluetoothObexReceive") {
+        const obex = next.bluetoothObex || (next.bluetoothObex = initial().bluetoothObex);
+        obex.receiving = !!req.enabled;
+        obex.error = "";
+        message = obex.receiving ? "Listening for incoming Bluetooth files" : "Stopped receiving Bluetooth files";
+    } else if (action === "bluetoothObexSend") {
+        const obex = next.bluetoothObex || (next.bluetoothObex = initial().bluetoothObex);
+        const filePath = String(req.path || "").trim();
+        const address = String(req.address || "").trim();
+        if (!address || !filePath.startsWith("/")) {
+            ok = false;
+            message = "Select a paired device and file to send";
+        } else {
+            const parts = filePath.split("/");
+            const filename = parts[parts.length - 1] || filePath;
+            obex.transfer = null;
+            obex.error = "";
+            obex.lastCompleted = {direction: "send", filename: filename, savedPath: "", status: "complete"};
+            message = "Sent " + filename;
+        }
+    } else if (action === "bluetoothObexRespond") {
+        const obex = next.bluetoothObex || (next.bluetoothObex = initial().bluetoothObex);
+        const inc = obex.incoming || {};
+        obex.incoming = {};
+        if (req.accept) {
+            const filename = inc.filename || "received-file";
+            obex.lastCompleted = {direction: "receive", filename: filename, savedPath: "~/Downloads/" + filename, status: "complete"};
+            message = "Accepted incoming file";
+        } else {
+            message = "Declined incoming file";
+        }
+    } else if (action === "bluetoothObexCancel") {
+        const obex = next.bluetoothObex || (next.bluetoothObex = initial().bluetoothObex);
+        obex.transfer = null;
+        obex.incoming = {};
+        message = "Transfer canceled";
     } else if (action === "copyText") {
         message = "Copied";
     }
