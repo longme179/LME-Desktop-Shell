@@ -1,0 +1,5 @@
+NetworkProfilesCard 1.0 NetworkProfilesCard.qml
+NetworkProfileEditorCard 1.0 NetworkProfileEditorCard.qml
+NetworkWifiShareCard 1.0 NetworkWifiShareCard.qml
+NetworkHiddenWifiDialog 1.0 NetworkHiddenWifiDialog.qml
+NetworkHotspotDialog 1.0 NetworkHotspotDialog.qml

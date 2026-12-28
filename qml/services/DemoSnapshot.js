@@ -99,6 +99,60 @@ function initial() {
         paletteSinks: {},
         imageUtilities: {themes: [], images: [], colors: []},
         launchpadJobs: {},
+        networkProfiles: {
+            available: true,
+            systemEditorAvailable: true,
+            devices: [
+                {interface: "wlp1s0", kind: "wifi", state: "connected", ap: true},
+                {interface: "enp2s0", kind: "ethernet", state: "disconnected", ap: false}
+            ],
+            profiles: [
+                {
+                    uuid: "11111111-1111-4111-8111-111111111101",
+                    name: "Home Wi-Fi",
+                    kind: "wifi",
+                    interface: "wlp1s0",
+                    active: true,
+                    device: "wlp1s0",
+                    autoconnect: true,
+                    priority: 10,
+                    metered: "unknown",
+                    wifi: {ssid: "Home Wi-Fi", band: "", hidden: false, mode: "infrastructure", security: "wpa-psk"},
+                    ipv4: {method: "auto", addresses: ["192.168.1.42/24"], gateway: "192.168.1.1", dns: ["1.1.1.1", "9.9.9.9"], ignoreAutoDns: false, routes: []},
+                    ipv6: {method: "auto", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []}
+                },
+                {
+                    uuid: "11111111-1111-4111-8111-111111111104",
+                    name: "Office Ethernet",
+                    kind: "ethernet",
+                    interface: "enp2s0",
+                    active: false,
+                    device: "",
+                    autoconnect: true,
+                    priority: 20,
+                    metered: "no",
+                    wifi: {ssid: "", band: "", hidden: false, mode: "", security: ""},
+                    ipv4: {method: "manual", addresses: ["10.20.0.15/24"], gateway: "10.20.0.1", dns: ["10.20.0.1"], ignoreAutoDns: true, routes: ["10.99.0.0/16 10.20.0.254 100"]},
+                    ipv6: {method: "disabled", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []}
+                },
+                {
+                    uuid: "11111111-1111-4111-8111-111111111105",
+                    name: "Fedora Hotspot",
+                    kind: "hotspot",
+                    interface: "wlp1s0",
+                    active: false,
+                    device: "",
+                    autoconnect: false,
+                    priority: 0,
+                    metered: "yes",
+                    wifi: {ssid: "Fedora-Hotspot", band: "bg", hidden: false, mode: "ap", security: "wpa-psk"},
+                    ipv4: {method: "shared", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []},
+                    ipv6: {method: "shared", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []}
+                }
+            ],
+            error: ""
+        },
+        wifiSecret: {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""},
         vpn: {
             ready: true,
             activeCount: 1,
@@ -334,6 +388,121 @@ function apply(snapshot, action, payload) {
         const vpn = next.vpn || (next.vpn = initial().vpn);
         vpn.wgStats = {interface: req.iface || "wg-work", listenPort: 51820, peers: []};
         message = "WireGuard stats refreshed";
+    } else if (action === "networkProfilesInspect") {
+        if (!next.networkProfiles) next.networkProfiles = initial().networkProfiles;
+        message = "";
+    } else if (action === "networkWifiSecret") {
+        const store = next.networkProfiles || (next.networkProfiles = initial().networkProfiles);
+        const prof = (store.profiles || []).find(p => p.uuid === req.uuid);
+        if (!prof) {
+            ok = false;
+            message = "Profile not found";
+        } else {
+            next.wifiSecret = {
+                uuid: prof.uuid,
+                ssid: (prof.wifi && prof.wifi.ssid) || prof.name,
+                security: (prof.wifi && prof.wifi.security) || "wpa-psk",
+                hidden: !!(prof.wifi && prof.wifi.hidden),
+                password: "demo-wifi-password",
+                error: ""
+            };
+            message = "";
+        }
+    } else if (action === "networkWifiSecretClear") {
+        next.wifiSecret = {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""};
+        message = "";
+    } else if (action === "networkProfileSave") {
+        const store = next.networkProfiles || (next.networkProfiles = initial().networkProfiles);
+        const prof = (store.profiles || []).find(p => p.uuid === req.uuid);
+        if (!prof) {
+            ok = false;
+            message = "Profile not found";
+        } else {
+            if (req.name) prof.name = String(req.name);
+            if (req.autoconnect !== undefined) prof.autoconnect = !!req.autoconnect;
+            if (req.priority !== undefined) prof.priority = Number(req.priority) || 0;
+            if (req.metered !== undefined) prof.metered = String(req.metered);
+            if (req.resetAuto) {
+                prof.ipv4 = {method: "auto", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []};
+                prof.ipv6 = {method: "auto", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []};
+            } else {
+                if (req.ipv4) prof.ipv4 = Object.assign({}, prof.ipv4 || {}, req.ipv4);
+                if (req.ipv6) prof.ipv6 = Object.assign({}, prof.ipv6 || {}, req.ipv6);
+            }
+            message = req.reactivate ? "Profile saved and reconnected" : "Profile saved";
+        }
+    } else if (action === "networkProfileDelete") {
+        const store = next.networkProfiles || (next.networkProfiles = initial().networkProfiles);
+        store.profiles = (store.profiles || []).filter(p => p.uuid !== req.uuid);
+        if (next.wifiSecret && next.wifiSecret.uuid === req.uuid)
+            next.wifiSecret = {uuid: "", ssid: "", security: "", hidden: false, password: "", error: ""};
+        message = "Profile deleted";
+    } else if (action === "networkJoinHidden") {
+        const store = next.networkProfiles || (next.networkProfiles = initial().networkProfiles);
+        const ssid = String(req.ssid || "").trim();
+        if (!ssid) {
+            ok = false;
+            message = "SSID is required";
+        } else {
+            const newUuid = "11111111-1111-4111-8111-" + String(Date.now()).slice(-12).padStart(12, "0");
+            store.profiles.push({
+                uuid: newUuid,
+                name: ssid,
+                kind: "wifi",
+                interface: String(req.ifname || "wlp1s0"),
+                active: true,
+                device: String(req.ifname || "wlp1s0"),
+                autoconnect: true,
+                priority: 0,
+                metered: "unknown",
+                wifi: {ssid: ssid, band: "", hidden: true, mode: "infrastructure", security: String(req.security || "wpa-psk")},
+                ipv4: {method: "auto", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []},
+                ipv6: {method: "auto", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []}
+            });
+            message = "Connected to hidden network " + ssid;
+            return {snapshot: next, result: {action: action, ok: true, message: message, pending: false, uuid: newUuid}};
+        }
+    } else if (action === "networkHotspotSave") {
+        const store = next.networkProfiles || (next.networkProfiles = initial().networkProfiles);
+        const existing = req.uuid ? (store.profiles || []).find(p => p.uuid === req.uuid) : null;
+        if (existing) {
+            existing.name = String(req.name || existing.name);
+            existing.wifi = Object.assign({}, existing.wifi || {}, {
+                ssid: String(req.ssid || existing.name),
+                band: String(req.band || ""),
+                mode: "ap",
+                security: String(req.security || "wpa-psk")
+            });
+            message = "Hotspot updated";
+            return {snapshot: next, result: {action: action, ok: true, message: message, pending: false, uuid: existing.uuid}};
+        }
+        const newUuid = "11111111-1111-4111-8111-" + String(Date.now()).slice(-12).padStart(12, "0");
+        store.profiles.push({
+            uuid: newUuid,
+            name: String(req.name || req.ssid || "Hotspot"),
+            kind: "hotspot",
+            interface: "wlp1s0",
+            active: false,
+            device: "",
+            autoconnect: false,
+            priority: 0,
+            metered: "yes",
+            wifi: {ssid: String(req.ssid || "Hotspot"), band: String(req.band || ""), hidden: false, mode: "ap", security: String(req.security || "wpa-psk")},
+            ipv4: {method: "shared", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []},
+            ipv6: {method: "shared", addresses: [], gateway: "", dns: [], ignoreAutoDns: false, routes: []}
+        });
+        message = "Hotspot saved";
+        return {snapshot: next, result: {action: action, ok: true, message: message, pending: false, uuid: newUuid}};
+    } else if (action === "networkProfileConnect" || action === "networkProfileDisconnect") {
+        const store = next.networkProfiles || (next.networkProfiles = initial().networkProfiles);
+        const prof = (store.profiles || []).find(p => p.uuid === req.uuid);
+        if (prof) {
+            prof.active = action === "networkProfileConnect";
+            prof.device = prof.active ? (prof.interface || "wlp1s0") : "";
+            message = prof.active ? "Connection activated" : "Connection disconnected";
+        }
+    } else if (action === "copyText") {
+        message = "Copied";
     }
 
     return {
