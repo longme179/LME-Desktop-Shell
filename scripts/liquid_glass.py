@@ -4,8 +4,6 @@ import json
 import os
 from pathlib import Path
 import re
-import subprocess
-import tempfile
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _NIRI_FRAGMENT = _REPO_ROOT / 'config/niri/lme-shell.kdl'
@@ -44,6 +42,7 @@ def probe_niri_version():
     Kept as a module-level function so tests can patch it; apply_blur calls
     it directly (never through the backend runner).
     """
+    import subprocess
     try:
         result = subprocess.run(['niri', '--version'], capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.SubprocessError):
@@ -91,6 +90,7 @@ def apply_blur(folder, values):
     if path.is_symlink() or path.exists() and (not path.is_file() or not path.read_text().startswith(MARKER)):
         raise ValueError('Refusing to replace a user-owned liquid-blur.kdl. Move it before applying.')
     content = snippet(values)
+    import tempfile
     fd, temporary = tempfile.mkstemp(dir=folder, prefix='.liquid-blur-')
     try:
         with os.fdopen(fd, 'w') as handle:

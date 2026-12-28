@@ -219,6 +219,33 @@ class TestUplinkAndUidHelpers(unittest.TestCase):
 
 
 class TestVpnControlCliDryRun(unittest.TestCase):
+    def test_no_heavy_eager_imports_on_import_and_status(self):
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import io, contextlib, subprocess, sys, vpn_control\n"
+                "buf = io.StringIO()\n"
+                "with contextlib.redirect_stdout(buf):\n"
+                "    rc = vpn_control.main(['status'])\n"
+                "assert rc == 0, rc\n"
+                "vpn_control._run = lambda argv, **_kw: subprocess.CompletedProcess(argv, 0, '', '')\n"
+                "vpn_control.shutil.which = lambda b: '/usr/bin/' + b if b == 'nmcli' else None\n"
+                "buf2 = io.StringIO()\n"
+                "with contextlib.redirect_stdout(buf2):\n"
+                "    rc2 = vpn_control.main(['snapshot'])\n"
+                "assert rc2 == 0, rc2\n"
+                "banned = ('argparse', 'concurrent.futures', 'logging', 'traceback', '_colorize', 'dataclasses', 'inspect', 'ipaddress', 'tempfile')\n"
+                "leaked = [m for m in banned if m in sys.modules]\n"
+                "assert not leaked, f'heavy imports leaked on vpn_control status/snapshot: {leaked}'",
+            ],
+            cwd=str(REPO_ROOT / "scripts"),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
+
     def _run_cli(self, *args, env=None):
         run_env = os.environ.copy()
         if env is not None:

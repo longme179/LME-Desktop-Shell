@@ -36,7 +36,7 @@ class PrefsStoreTests(unittest.TestCase):
                 sys.executable,
                 "-c",
                 "import sys, prefs_store; "
-                "leaked = [m for m in ('command_runner', 'subprocess', 'settings_schema', 'settings_transfer', 'selectors') if m in sys.modules]; "
+                "leaked = [m for m in ('command_runner', 'subprocess', 'settings_schema', 'settings_transfer', 'selectors', 'typing', 'copy', 'tempfile', 'argparse') if m in sys.modules]; "
                 "assert not leaked, f'eager imports leaked: {leaked}'",
             ],
             cwd=str(SCRIPTS_DIR),
@@ -45,6 +45,37 @@ class PrefsStoreTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
+
+    def test_read_hotpath_avoids_heavy_io_imports(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            settings_path = pathlib.Path(tmpdir) / "settings.json"
+            settings_path.write_text(
+                json.dumps({
+                    "fontSize": 16,
+                    "launchpadEntries": {},
+                    "desktopWidgets": {},
+                    "displayLayout": [],
+                    "surfaceStyle": "claude",
+                }),
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import pathlib, sys, prefs_store; "
+                    f"p = prefs_store.Preferences(pathlib.Path({str(settings_path)!r})); "
+                    "assert p.values['fontSize'] == 16; "
+                    "banned = ('argparse', 'ctypes', 'copy', 'random', 'shutil', 'subprocess', 'tempfile', 'typing'); "
+                    "leaked = [m for m in banned if m in sys.modules]; "
+                    "assert not leaked, f'heavy imports leaked on Preferences() read: {leaked}'",
+                ],
+                cwd=str(SCRIPTS_DIR),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
 
     def test_atomic_write_permissions_and_unknown_preservation(self):
         retired_key = sorted(RETIRED_PERSISTENCE)[0]
