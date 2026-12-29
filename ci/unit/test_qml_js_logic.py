@@ -622,7 +622,7 @@ class TestAudioDeviceModelJs(unittest.TestCase):
             "  const selProf = selection(m, 'audioProfile', {serverId: m.serverId, cardId: m.cards[0].id, profile: 'off'});"
             "  const selRoute = selection(m, 'audioRoute', {serverId: m.serverId, streamId: m.streams[0].id, sinkId: m.sinks[0].id});"
             "  const unavailErr = catchMsg(() => selection(m, 'audioProfile', {serverId: m.serverId, cardId: m.cards[0].id, profile: 'broken'}));"
-            "  const overErr = catchMsg(() => normalize(info, new Array(129).fill({}), [], [], []));"
+            "  const overErr = catchMsg(() => normalize(info, new Array(193).fill({}), [], [], []));"
             "  const pwObjects = ["
             "    {type: 'PipeWire:Interface:Core', info: {cookie: 0xabcd1234}},"
             "    {type: 'PipeWire:Interface:Node', id: 77, info: {props: {'object.serial': 50, 'media.class': 'Stream/Output/Audio'}}},"
@@ -649,9 +649,176 @@ class TestAudioDeviceModelJs(unittest.TestCase):
         self.assertEqual(res["profArgv"], ["set-card-profile", "1", "off"])
         self.assertEqual(res["routeArgv"], ["move-sink-input", "5", "2"])
         self.assertEqual(res["unavailErr"], "This audio option is unavailable")
-        self.assertIn("exceeds 128", res["overErr"])
+        self.assertIn("exceeds 192", res["overErr"])
         self.assertEqual(res["rp"], [77, "20"])
         self.assertTrue(res["obsTrue"])
+
+
+class TestAudioDeviceModelExtended(unittest.TestCase):
+    MOD = "qml/services/AudioDeviceModel.js"
+
+    def test_helpers_latency_volume_balance_and_channels(self):
+        res = _run_node(
+            self.MOD,
+            "(() => ({"
+            "  latZeroStr: parseLatencyUsec('0 usec'),"
+            "  latNegStr: parseLatencyUsec('-25000 usec'),"
+            "  latPosStr: parseLatencyUsec('12500 usec'),"
+            "  latInt: parseLatencyUsec(-4200),"
+            "  latBad: parseLatencyUsec('invalid'),"
+            "  latNull: parseLatencyUsec(null),"
+            "  volMap: parseVolume({'front-left': {value_percent: '56%'}, 'front-right': {value_percent: '64%'}}),"
+            "  volZero: parseVolume({'front-left': {value_percent: '0%'}, 'front-right': {value_percent: '0%'}}),"
+            "  volClamp: parseVolume({'front-left': {value_percent: '180%'}}),"
+            "  volMissing: parseVolume(null),"
+            "  balRound: parseBalance(0.336),"
+            "  balClampHi: parseBalance(2.5),"
+            "  balClampLo: parseBalance(-3),"
+            "  balBad: parseBalance(NaN),"
+            "  chCenter: balanceChannelVolumes(80, 0, 2),"
+            "  chRight: balanceChannelVolumes(80, 0.5, 2),"
+            "  chLeft: balanceChannelVolumes(80, -0.5, 2),"
+            "  chMono: balanceChannelVolumes(80, 0.5, 1),"
+            "  chQuad: balanceChannelVolumes(100, 0.25, 4),"
+            "  chClamp: balanceChannelVolumes(200, -2, 2)"
+            "}))()",
+        )
+        self.assertEqual(res["latZeroStr"], 0)
+        self.assertEqual(res["latNegStr"], -25000)
+        self.assertEqual(res["latPosStr"], 12500)
+        self.assertEqual(res["latInt"], -4200)
+        self.assertEqual(res["latBad"], 0)
+        self.assertEqual(res["latNull"], 0)
+        self.assertEqual(res["volMap"]["percent"], 64)
+        self.assertEqual(len(res["volMap"]["channels"]), 2)
+        self.assertEqual(res["volZero"]["percent"], 0)
+        self.assertEqual(res["volClamp"]["percent"], 150)
+        self.assertEqual(res["volMissing"], {"percent": 100, "channels": []})
+        self.assertEqual(res["balRound"], 0.34)
+        self.assertEqual(res["balClampHi"], 1)
+        self.assertEqual(res["balClampLo"], -1)
+        self.assertEqual(res["balBad"], 0)
+        self.assertEqual(res["chCenter"], ["80%", "80%"])
+        self.assertEqual(res["chRight"], ["40%", "80%"])
+        self.assertEqual(res["chLeft"], ["80%", "40%"])
+        self.assertEqual(res["chMono"], ["80%"])
+        self.assertEqual(res["chQuad"], ["75%", "100%", "75%", "100%"])
+        self.assertEqual(res["chClamp"], ["150%", "0%"])
+
+    def test_monitor_detection_recording_streams_and_extended_actions(self):
+        res = _run_node(
+            self.MOD,
+            "(() => {"
+            "  const catchMsg = fn => { try { fn(); return ''; } catch (e) { return String(e); } };"
+            "  const info = {"
+            "    server_string: 'unix:/run/user/1000/pulse/native',"
+            "    cookie: 'abcd:1234',"
+            "    server_name: 'PulseAudio (on PipeWire)',"
+            "    default_sink_name: 'sink.stereo',"
+            "    default_source_name: 'source.mic'"
+            "  };"
+            "  const cards = [{"
+            "    index: 1, name: 'alsa_card.pci',"
+            "    properties: {'object.serial': 10, 'device.description': 'Built-in Audio'},"
+            "    profiles: {stereo: {description: 'Stereo', available: true}},"
+            "    active_profile: 'stereo',"
+            "    ports: {'analog-output': {description: 'Speakers', latency_offset: '-25000 usec', availability: 'available'}}"
+            "  }];"
+            "  const sinks = [{"
+            "    index: 2, name: 'sink.stereo', card: 1, description: 'Speakers',"
+            "    properties: {'object.serial': '20'}, mute: false, balance: 0,"
+            "    volume: {'front-left': {value_percent: '60%'}, 'front-right': {value_percent: '60%'}},"
+            "    ports: [{name: 'analog-output', description: 'Speakers', availability: 'yes'}],"
+            "    active_port: 'analog-output'"
+            "  }];"
+            "  const sources = ["
+            "    {index: 3, name: 'source.mic', card: 1, description: 'Mic', properties: {'object.serial': 30},"
+            "     mute: true, balance: 0, monitor_of_sink: null, volume: {mono: {value_percent: '80%'}}, ports: []},"
+            "    {index: 4, name: 'sink.stereo.monitor', card: 1, description: 'Monitor by suffix',"
+            "     properties: {'object.serial': 31}, monitor_of_sink: null, ports: []},"
+            "    {index: 5, name: 'mon.prop', card: 1, description: 'Monitor by prop',"
+            "     properties: {'object.serial': 32, 'device.class': 'monitor'}, monitor_of_sink: null, ports: []},"
+            "    {index: 6, name: 'mon.field', card: 1, description: 'Monitor by field',"
+            "     properties: {'object.serial': 33}, monitor_of_sink: 'sink.stereo', ports: []}"
+            "  ];"
+            "  const streams = [{"
+            "    index: 7, sink: 2, mute: false, volume: {'front-left': {value_percent: '75%'}},"
+            "    properties: {'object.serial': 50, 'application.name': 'Firefox', 'media.name': 'Video'}"
+            "  }];"
+            "  const recStreams = ["
+            "    {index: 8, source: 3, mute: false, volume: {mono: {value_percent: '90%'}},"
+            "     properties: {'object.serial': 60, 'application.name': 'OBS', 'media.name': 'Mic Capture'}},"
+            "    {index: 9, source: 3, properties: {'application.name': 'NoSerial'}},"
+            "    {index: 10, source: 3, properties: {'object.serial': 61, 'application.id': 'org.PulseAudio.pavucontrol', 'media.name': 'Peak detect'}}"
+            "  ];"
+            "  const m = normalize(info, cards, sinks, sources, streams, recStreams);"
+            "  const sid = m.serverId;"
+            "  const selDefSink = selection(m, 'audioDefault', {serverId: sid, deviceId: m.sinks[0].id});"
+            "  const selDefSrc = selection(m, 'audioDefault', {serverId: sid, deviceId: m.sources[0].id});"
+            "  const selVol = selection(m, 'audioVolume', {serverId: sid, deviceId: m.sinks[0].id, volumePercent: 80, balance: 0.5});"
+            "  const selSrcVol = selection(m, 'audioVolume', {serverId: sid, deviceId: m.sources[0].id, volumePercent: 70});"
+            "  const selMute = selection(m, 'audioMute', {serverId: sid, deviceId: m.sinks[0].id, muted: true});"
+            "  const selUnmute = selection(m, 'audioMute', {serverId: sid, deviceId: m.sources[0].id, muted: false});"
+            "  const selPlayVol = selection(m, 'audioStreamVolume', {serverId: sid, streamId: m.streams[0].id, volumePercent: 45});"
+            "  const selRecVol = selection(m, 'audioStreamVolume', {serverId: sid, streamId: m.recordingStreams[0].id, volumePercent: 85});"
+            "  const selPlayMute = selection(m, 'audioStreamMute', {serverId: sid, streamId: m.streams[0].id, muted: true});"
+            "  const selRecMute = selection(m, 'audioStreamMute', {serverId: sid, streamId: m.recordingStreams[0].id, muted: false});"
+            "  const selRecRoute = selection(m, 'audioRecordRoute', {serverId: sid, streamId: m.recordingStreams[0].id, sourceId: m.sources[0].id});"
+            "  const selLatOk = selection(m, 'audioLatencyOffset', {serverId: sid, cardId: m.cards[0].id, port: 'analog-output', offsetUs: -500000});"
+            "  const selLatMax = selection(m, 'audioLatencyOffset', {serverId: sid, cardId: m.cards[0].id, port: 'analog-output', offsetUs: 500000});"
+            "  const latLoErr = catchMsg(() => selection(m, 'audioLatencyOffset', {serverId: sid, cardId: m.cards[0].id, port: 'analog-output', offsetUs: -500001}));"
+            "  const latHiErr = catchMsg(() => selection(m, 'audioLatencyOffset', {serverId: sid, cardId: m.cards[0].id, port: 'analog-output', offsetUs: 500001}));"
+            "  const latBadPort = catchMsg(() => selection(m, 'audioLatencyOffset', {serverId: sid, cardId: m.cards[0].id, port: 'missing-port', offsetUs: 0}));"
+            "  const pwObjects = ["
+            "    {type: 'PipeWire:Interface:Core', info: {cookie: 0xabcd1234}},"
+            "    {type: 'PipeWire:Interface:Node', id: 91, info: {props: {'object.serial': 60, 'media.class': 'Stream/Input/Audio'}}},"
+            "    {type: 'PipeWire:Interface:Node', id: 92, info: {props: {'object.serial': 30, 'media.class': 'Audio/Source'}}}"
+            "  ];"
+            "  const rpIn = routePlan(info, pwObjects, '60', '30', true);"
+            "  const obsRec = observed([{index: 9, source: 3, properties: {}}, {index: 8, source: 3, properties: {'object.serial': 60}}], selRecRoute);"
+            "  return {"
+            "    cardPortLat: m.cards[0].ports[0].latencyOffset,"
+            "    sinkDefault: m.sinks[0].isDefault,"
+            "    srcDefault: m.sources[0].isDefault,"
+            "    srcMonitors: m.sources.map(s => s.isMonitor),"
+            "    recCount: m.recordingStreams.length,"
+            "    recId: m.recordingStreams[0].id,"
+            "    recSourceId: m.recordingStreams[0].sourceId === m.sources[0].id,"
+            "    recVol: m.recordingStreams[0].volumePercent,"
+            "    selDefSink, selDefSrc, selVol, selSrcVol, selMute, selUnmute,"
+            "    selPlayVol, selRecVol, selPlayMute, selRecMute, selRecRoute,"
+            "    selLatOk, selLatMax, latLoErr, latHiErr, latBadPort, rpIn, obsRec"
+            "  };"
+            "})()",
+        )
+        self.assertEqual(res["cardPortLat"], -25000)
+        self.assertTrue(res["sinkDefault"])
+        self.assertTrue(res["srcDefault"])
+        self.assertEqual(res["srcMonitors"], [False, True, True, True])
+        self.assertEqual(res["recCount"], 1)
+        self.assertEqual(res["recId"], "recStream/8/60")
+        self.assertTrue(res["recSourceId"])
+        self.assertEqual(res["recVol"], 90)
+        self.assertEqual(res["selDefSink"]["argv"], ["set-default-sink", "sink.stereo"])
+        self.assertEqual(res["selDefSrc"]["argv"], ["set-default-source", "source.mic"])
+        self.assertEqual(res["selVol"]["argv"], ["set-sink-volume", "2", "40%", "80%"])
+        self.assertTrue(res["selVol"]["instant"])
+        self.assertEqual(res["selSrcVol"]["argv"], ["set-source-volume", "3", "70%"])
+        self.assertEqual(res["selMute"]["argv"], ["set-sink-mute", "2", "1"])
+        self.assertEqual(res["selUnmute"]["argv"], ["set-source-mute", "3", "0"])
+        self.assertEqual(res["selPlayVol"]["argv"], ["set-sink-input-volume", "7", "45%"])
+        self.assertEqual(res["selRecVol"]["argv"], ["set-source-output-volume", "8", "85%"])
+        self.assertEqual(res["selPlayMute"]["argv"], ["set-sink-input-mute", "7", "1"])
+        self.assertEqual(res["selRecMute"]["argv"], ["set-source-output-mute", "8", "0"])
+        self.assertEqual(res["selRecRoute"]["argv"], ["move-source-output", "8", "3"])
+        self.assertEqual(res["selRecRoute"]["field"], "sourceId")
+        self.assertEqual(res["selLatOk"]["argv"], ["set-port-latency-offset", "1", "analog-output", "-500000"])
+        self.assertEqual(res["selLatMax"]["argv"], ["set-port-latency-offset", "1", "analog-output", "500000"])
+        self.assertEqual(res["latLoErr"], "Latency offset must be between -500 ms and +500 ms")
+        self.assertEqual(res["latHiErr"], "Latency offset must be between -500 ms and +500 ms")
+        self.assertEqual(res["latBadPort"], "This audio port is unavailable")
+        self.assertEqual(res["rpIn"], [91, "30"])
+        self.assertTrue(res["obsRec"])
 
 
 class TestDisplayModelJs(unittest.TestCase):

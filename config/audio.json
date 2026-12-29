@@ -1,10 +1,23 @@
 {
   "id": "audio",
+  "settingsPage": {
+    "key": "audio",
+    "title": "Audio",
+    "icon": "audio",
+    "description": "Devices, recording streams, L/R balance and port latency",
+    "keywords": "audio sound volume mute balance left right stereo latency offset port profile card microphone recording input output monitor pipewire",
+    "entry": "qml/features/audio/AudioSettingsPage.qml",
+    "after": "bluetooth"
+  },
   "sources": [
     "qml/panels/AudioMixer.qml",
     "qml/panels/AudioChoice.qml",
     "qml/panels/AudioHardware.qml",
     "qml/panels/AudioRoute.qml",
-    "qml/services/VisualizerState.qml"
+    "qml/services/VisualizerState.qml",
+    "qml/features/audio/AudioSettingsPage.qml",
+    "qml/features/audio/AudioOutputInputCard.qml",
+    "qml/features/audio/AudioStreamsCard.qml",
+    "qml/features/audio/AudioHardwareCard.qml"
   ]
 }

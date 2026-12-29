@@ -306,7 +306,7 @@ Flickable {
                 implicitWidth: 32; implicitHeight: 32; iconSize: 15
                 iconName: "settings"
                 tooltip: "Advanced audio settings"
-                onClicked: ShellState.run("openSettings", {target: "audio"})
+                onClicked: ShellState.openSettingsPage("audio")
             }
         }
 

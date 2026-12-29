@@ -49,12 +49,10 @@ power-profiles-daemon
 
 [optional-tools]
 # Existing preferred alternatives can be configured in the shell settings.
+# Native Settings pages cover Network, Bluetooth, and Audio without external GUI applets.
 kitty
 nautilus
 firefox
-pavucontrol
-network-manager-applet
-blueman
 # Required for session locking and enabled laptop idle profiles:
 swaylock
 swayidle

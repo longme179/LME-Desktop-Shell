@@ -9,9 +9,25 @@ QtObject {
     property var section: null
     property CommandRunner tools: CommandRunner { id: runner }
     property var settleNext: null
+    property bool pavucontrolAvailable: false
+    property bool pavucontrolChecked: false
 
-    readonly property var handledActions: ["audioDevicesRefresh", "audioPort", "audioProfile", "audioRoute"]
+    readonly property var handledActions: [
+        "audioDevicesRefresh", "audioPort", "audioProfile", "audioRoute",
+        "audioDefault", "audioVolume", "audioMute",
+        "audioStreamVolume", "audioStreamMute", "audioRecordRoute", "audioLatencyOffset"
+    ]
     function handles(action) { return handledActions.includes(action); }
+
+    function ensurePavucontrolChecked(next) {
+        if (pavucontrolChecked) return next();
+        pavucontrolChecked = true;
+        runner.dispatch("sh", ["sh", "-c", "command -v pavucontrol >/dev/null 2>&1 && echo 1 || echo 0"], 1500, 64,
+            (succeeded, text) => {
+                pavucontrolAvailable = succeeded && String(text || "").trim() === "1";
+                next();
+            });
+    }
 
     function perform(action, request, done, context) {
         const deadline = Date.now() + (action === "audioDevicesRefresh" ? 6000 : 8000);
@@ -29,16 +45,17 @@ QtObject {
     function read(deadline, ok, fail) {
         const argvs = [["pactl", "--format=json", "info"], ["pactl", "--format=json", "list", "cards"],
             ["pactl", "--format=json", "list", "sinks"], ["pactl", "--format=json", "list", "sources"],
-            ["pactl", "--format=json", "list", "sink-inputs"], ["pactl", "--format=json", "info"]];
+            ["pactl", "--format=json", "list", "sink-inputs"], ["pactl", "--format=json", "list", "source-outputs"],
+            ["pactl", "--format=json", "info"]];
         const values = [];
         function step(index) {
             if (index >= argvs.length) {
                 try {
-                    if (AudioDeviceModel.serverId(values[0]) !== AudioDeviceModel.serverId(values[5]))
+                    if (AudioDeviceModel.serverId(values[0]) !== AudioDeviceModel.serverId(values[6]))
                         throw "Audio server changed while reading devices; refresh";
-                    const model = AudioDeviceModel.normalize(values[0], values[1], values[2], values[3], values[4]);
+                    const model = AudioDeviceModel.normalize(values[0], values[1], values[2], values[3], values[4], values[5]);
                     model.checkedAt = Date.now();
-                    ok(model);
+                    ensurePavucontrolChecked(() => ok(model));
                 } catch (error) { fail(String(error)); }
                 return;
             }
@@ -63,24 +80,32 @@ QtObject {
     }
 
     function change(action, request, deadline, initial, done) {
-        let change;
-        try { change = AudioDeviceModel.selection(initial, action, request); }
+        let plan;
+        try { plan = AudioDeviceModel.selection(initial, action, request); }
         catch (error) { install(initial, String(error)); return done(false, String(error)); }
-        if (action === "audioRoute") return route(request, deadline, initial, change, done);
-        pactlArgv(deadline, initial, change, request, done);
+        if (action === "audioRoute" || action === "audioRecordRoute") return route(action, request, deadline, initial, plan, done);
+        pactlArgv(action, deadline, initial, plan, request, done);
     }
 
-    function pactlArgv(deadline, initial, change, request, done) {
+    function pactlArgv(action, deadline, initial, plan, request, done) {
         if (deadline - Date.now() <= 0)
             return failChange("Audio operation timed out; refresh to check the actual state", false, initial, deadline, done);
-        runner.dispatch("pactl", ["pactl", "--"].concat(change.argv), Math.min(2000, deadline - Date.now()), 1024 * 1024,
+        runner.dispatch("pactl", ["pactl", "--"].concat(plan.argv), Math.min(2000, deadline - Date.now()), 1024 * 1024,
             (succeeded, text, error) => {
                 if (!succeeded) return failChange(error, true, initial, deadline, done);
-                settle(0, deadline, initial, change, request, done);
+                if (plan.instant || action === "audioDefault") {
+                    return read(deadline, model => {
+                        install(model, "");
+                        done(true, plan.message);
+                    }, readErr => failExact(readErr, initial, done));
+                }
+                settle(0, deadline, initial, plan, request, done);
             });
     }
 
-    function route(request, deadline, initial, change, done) {
+    function route(action, request, deadline, initial, plan, done) {
+        const isInput = action === "audioRecordRoute";
+        const targetId = isInput ? request.sourceId : request.sinkId;
         query(deadline, ["pactl", "--format=json", "info"], info => {
             let id;
             try { id = AudioDeviceModel.serverId(info); }
@@ -89,43 +114,44 @@ QtObject {
             if (deadline - Date.now() <= 0) return failChange("Audio operation timed out; refresh to check the actual state", false, initial, deadline, done);
             runner.dispatch("pw-dump", ["pw-dump"], Math.min(2000, deadline - Date.now()), 2 * 1024 * 1024, (succeeded, text, error) => {
                 if (!succeeded) {
-                    if (error === "Required command is unavailable: pw-dump") return pactlArgv(deadline, initial, change, request, done);
+                    if (error === "Required command is unavailable: pw-dump") return pactlArgv(action, deadline, initial, plan, request, done);
                     return failChange(error, false, initial, deadline, done);
                 }
                 let objects;
                 try { objects = JSON.parse(text); }
                 catch (parse) { return failChange("Invalid PipeWire inventory", false, initial, deadline, done); }
-                let plan;
-                try { plan = AudioDeviceModel.routePlan(info, objects, request.streamId.split("/").pop(), request.sinkId.split("/").pop()); }
+                let pwPlan;
+                try { pwPlan = AudioDeviceModel.routePlan(info, objects, request.streamId.split("/").pop(), targetId.split("/").pop(), isInput); }
                 catch (planning) { return failChange(String(planning), false, initial, deadline, done); }
-                metadata(plan, 0, deadline, initial, change, request, done);
+                metadata(action, pwPlan, 0, deadline, initial, plan, request, done);
             });
         }, error => failChange(error, false, initial, deadline, done));
     }
 
-    function metadata(plan, index, deadline, initial, change, request, done) {
-        const argvs = AudioDeviceModel.applyRouteArgv(plan[0], plan[1]);
-        if (index >= argvs.length) return settle(0, deadline, initial, change, request, done);
+    function metadata(action, pwPlan, index, deadline, initial, plan, request, done) {
+        const argvs = AudioDeviceModel.applyRouteArgv(pwPlan[0], pwPlan[1]);
+        if (index >= argvs.length) return settle(0, deadline, initial, plan, request, done);
         if (deadline - Date.now() <= 0)
             return failChange("Audio operation timed out; refresh to check the actual state", index > 0, initial, deadline, done);
         runner.dispatch("pw-metadata", argvs[index], Math.min(2000, deadline - Date.now()), 1024 * 1024, (succeeded, text, error) => {
             if (!succeeded) {
-                if (index === 0 && error === "Required command is unavailable: pw-metadata") return pactlArgv(deadline, initial, change, request, done);
+                if (index === 0 && error === "Required command is unavailable: pw-metadata") return pactlArgv(action, deadline, initial, plan, request, done);
                 return failChange(error, true, initial, deadline, done);
             }
-            metadata(plan, index + 1, deadline, initial, change, request, done);
+            metadata(action, pwPlan, index + 1, deadline, initial, plan, request, done);
         });
     }
 
     // PipeWire's Pulse shim acks before WirePlumber finishes linking; poll the affected list until observed.
-    function settle(attempt, deadline, initial, change, request, done) {
-        const group = change.group === "streams" ? "sink-inputs" : change.group;
+    function settle(attempt, deadline, initial, plan, request, done) {
+        const group = plan.group === "streams" ? "sink-inputs"
+            : plan.group === "recordingStreams" ? "source-outputs" : plan.group;
         query(deadline, ["pactl", "--format=json", "list", group], data => {
             let matched = false;
-            try { matched = AudioDeviceModel.observed(data, change); }
+            try { matched = AudioDeviceModel.observed(data, plan); }
             catch (error) { return failChange(String(error), true, initial, deadline, done); }
-            if (matched || attempt >= 7) return confirm(deadline, initial, change, request, done);
-            root.settleNext = () => root.settle(attempt + 1, deadline, initial, change, request, done);
+            if (matched || attempt >= 7) return confirm(deadline, initial, plan, request, done);
+            root.settleNext = () => root.settle(attempt + 1, deadline, initial, plan, request, done);
             settleTimer.restart();
         }, error => failChange(error, true, initial, deadline, done));
     }
@@ -156,7 +182,7 @@ QtObject {
 
     function install(model, message) {
         if (model) section = message ? Object.assign({}, model, {error: String(message).slice(0, 400)}) : model;
-        else section = {available: false, cards: [], sinks: [], sources: [], streams: [],
+        else section = {available: false, cards: [], sinks: [], sources: [], streams: [], recordingStreams: [],
             stale: true, error: String(message || "").slice(0, 400)};
     }
 }

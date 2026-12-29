@@ -120,6 +120,18 @@ exit 0
         self.assertEqual(logged, [], msg=f"Expected zero sudo/dnf calls when all packages installed, got {logged}")
         self.assertIn("already installed", res.stdout.lower())
 
+    def test_optional_install_excludes_replaced_external_gui_applets(self):
+        res, logged = self._run_install(
+            installed_rpms={"quickshell", "awww"},
+            extra_bins=(),
+            args=("--install", "--optional"),
+        )
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
+        self.assertEqual(len(logged), 1, msg=f"Expected one dnf call, got {logged}")
+        tokens = set(logged[0].split())
+        for replaced in ("pavucontrol", "network-manager-applet", "blueman"):
+            self.assertNotIn(replaced, tokens, f"{replaced} should no longer be requested by --optional")
+
 
 if __name__ == "__main__":
     unittest.main()

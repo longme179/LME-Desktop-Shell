@@ -18,7 +18,10 @@ QtObject {
         snapshot.launcherUsage,
         preferences.launcherRanking !== false
     )
-    readonly property var audioDevices: NativeState.audioDevices(snapshot.audioDevices)
+    readonly property var audioDevices: demo
+        ? (snapshot.audioDevices || {available: false, serverId: "", server: "", cards: [], sinks: [], sources: [], streams: [], recordingStreams: [], error: "", stale: false})
+        : (AudioDeviceState.section || {available: false, serverId: "", server: "", cards: [], sinks: [], sources: [], streams: [], recordingStreams: [], error: "", stale: false})
+    readonly property bool pavucontrolAvailable: demo ? false : AudioDeviceState.pavucontrolAvailable
     readonly property var networkConnections: NativeState.networkConnections(snapshot.networkConnections)
     readonly property var networkProfiles: demo
         ? (snapshot.networkProfiles || {available: true, systemEditorAvailable: false, devices: [], profiles: [], error: ""})
@@ -498,6 +501,7 @@ QtObject {
     function nativeOwner(action) {
         if (NetworkInventoryState.handles(action)) return NetworkInventoryState;
         if (AudioDeviceState.handles(action)) return AudioDeviceState;
+        if (AudioState.handles(action)) return AudioState;
         if (KeybindsState.handles(action)) return KeybindsState;
         if (DisplayState.handles(action)) return DisplayState;
         if (MirrorState.handles(action)) return MirrorState;
@@ -510,7 +514,6 @@ QtObject {
         if (BluetoothState.handles(action)) return BluetoothState;
         if (settingsApp) return null;
         if (NetworkState.handles(action)) return NetworkState;
-        if (AudioState.handles(action)) return AudioState;
         if (PowerState.handles(action)) return PowerState;
         if (WindowState.handles(action)) return WindowState;
         if (ImeState.handles(action)) return ImeState;
@@ -525,6 +528,7 @@ QtObject {
             "audioPort",
             "audioProfile",
             "audioRoute",
+            "audioRecordRoute",
             "bluetoothDevice"
         ];
         const connections = [
@@ -659,6 +663,11 @@ QtObject {
         "displayRefresh",
         "controlsRefresh",
         "audioDevicesRefresh",
+        "audioVolume",
+        "audioMute",
+        "audioStreamVolume",
+        "audioStreamMute",
+        "audioLatencyOffset",
         "networkRefresh",
         "networkHotspotPlan",
         "networkProfilesInspect",

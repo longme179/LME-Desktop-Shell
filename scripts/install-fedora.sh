@@ -53,9 +53,9 @@ packages=(git niri quickshell python3 python3-gobject-base qt6-qtbase qt6-qtdecl
     adwaita-icon-theme NetworkManager pipewire pipewire-utils pipewire-pulseaudio
     wireplumber brightnessctl bluez systemd util-linux polkit wl-clipboard flameshot)
 if "$optional"; then
-    packages+=(kitty nautilus pavucontrol network-manager-applet
+    packages+=(kitty nautilus
         cava matugen wl-mirror wf-recorder pulseaudio-utils slurp
-        blueman swaylock swayidle wlsunset libnotify playerctl
+        swaylock swayidle wlsunset libnotify playerctl
         xdg-utils xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk
         gnome-keyring)
     if ! has_browser; then
