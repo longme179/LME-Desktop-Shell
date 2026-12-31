@@ -16,9 +16,11 @@ Slider {
         x: root.leftPadding
         y: root.topPadding + root.availableHeight / 2 - height / 2
         width: root.availableWidth
-        height: Theme.claudeStyle ? 4 : 10
+        height: Theme.claudeStyle ? 4 : Theme.glassStyle ? 6 : 10
         radius: height / 2
         color: Theme.sliderTrack
+        border.width: Theme.glassStyle ? 1 : 0
+        border.color: Theme.outlineVariant
         Rectangle {
             width: root.visualPosition * parent.width
             height: parent.height
@@ -28,16 +30,32 @@ Slider {
     }
     handle: Rectangle {
         id: thumb
-        readonly property real targetWidth: Theme.claudeStyle ? (root.hovered || root.pressed ? 16 : 14) : (root.pressed ? 4 : 6)
-        readonly property real targetHeight: Theme.claudeStyle ? (root.hovered || root.pressed ? 16 : 14) : (root.hovered && Theme.animations ? 32 : 28)
+        readonly property real targetWidth: Theme.claudeStyle
+            ? (root.hovered || root.pressed ? 16 : 14)
+            : Theme.glassStyle
+                ? (root.pressed ? 20 : root.hovered ? 18 : 16)
+                : (root.pressed ? 4 : 6)
+        readonly property real targetHeight: Theme.claudeStyle
+            ? (root.hovered || root.pressed ? 16 : 14)
+            : Theme.glassStyle
+                ? targetWidth
+                : (root.hovered && Theme.animations ? 32 : 28)
         x: root.leftPadding + root.visualPosition * (root.availableWidth - width)
         y: root.topPadding + root.availableHeight / 2 - height / 2
         width: targetWidth
         height: targetHeight
-        radius: Theme.claudeStyle ? width / 2 : 3
-        color: Theme.claudeStyle ? (Theme.claudeDark ? "#faf9f5" : "#ffffff") : root.palette.highlight
-        border.width: Theme.claudeStyle ? 2 : (root.visualFocus ? 2 : 0)
-        border.color: Theme.claudeStyle ? root.palette.highlight : Theme.text
+        radius: Theme.claudeStyle || Theme.glassStyle ? width / 2 : 3
+        color: Theme.claudeStyle
+            ? (Theme.claudeDark ? "#faf9f5" : "#ffffff")
+            : Theme.glassStyle
+                ? "#ffffff"
+                : root.palette.highlight
+        border.width: Theme.claudeStyle ? 2 : Theme.glassStyle ? (root.visualFocus ? 2 : 1) : (root.visualFocus ? 2 : 0)
+        border.color: Theme.claudeStyle
+            ? root.palette.highlight
+            : Theme.glassStyle
+                ? (root.visualFocus ? Theme.accent : (Theme.glassLight ? Theme.border : Theme.alpha("#0f1722", 0.38)))
+                : Theme.text
         Behavior on width { enabled: Theme.animations; MotionAnimation {} }
         Behavior on height { enabled: Theme.animations; MotionAnimation {} }
     }

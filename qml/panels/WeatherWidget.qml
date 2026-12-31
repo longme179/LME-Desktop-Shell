@@ -11,9 +11,18 @@ Rectangle {
     readonly property var place: weather.location || {}
     implicitHeight: content.implicitHeight + 32
     radius: Theme.claudeStyle ? Theme.cardRadius : 24
-    color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.surfaceContainerHigh, 0.78)
-    border.width: Theme.claudeStyle ? 1 : 0
+    color: (Theme.claudeStyle || Theme.glassStyle) ? Theme.cardFill : Theme.alpha(Theme.surfaceContainerHigh, 0.78)
+    border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0
     border.color: Theme.outlineVariant
+    Rectangle {
+        visible: Theme.glassStyle
+        anchors.top: parent.top
+        anchors.topMargin: 1
+        x: root.radius
+        width: Math.max(0, root.width - root.radius * 2)
+        height: 1
+        color: Theme.glassTopSheen
+    }
     function number(value, suffix) { return value === null || value === undefined ? "—" : Math.round(value) + (suffix || ""); }
     ColumnLayout {
         id: content
@@ -55,9 +64,9 @@ Rectangle {
                     required property var modelData
                     required property int index
                     Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 67
-                    color: Theme.claudeStyle ? Theme.surfaceContainer : Theme.alpha(Theme.panel, 0.6)
+                    color: (Theme.claudeStyle || Theme.glassStyle) ? Theme.surfaceContainer : Theme.alpha(Theme.panel, 0.6)
                     radius: Theme.claudeStyle ? Theme.smallRadius : 16
-                    border.width: Theme.claudeStyle ? 1 : 0
+                    border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0
                     border.color: Theme.outlineVariant
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 9; spacing: 2

@@ -85,9 +85,18 @@ GlassPanel {
                         Layout.preferredWidth: (workspaceGrid.width - (workspaceGrid.columns - 1) * 14) / workspaceGrid.columns
                         Layout.preferredHeight: Math.max(222, windowList.implicitHeight + 64)
                         radius: 18
-                        color: drop.containsDrag ? Theme.alpha(Theme.accent, 0.22) : Theme.alpha(Theme.surface, 0.65)
+                        color: drop.containsDrag ? Theme.alpha(Theme.accent, 0.22) : (Theme.glassStyle ? Theme.cardFill : Theme.alpha(Theme.surface, 0.65))
                         border.width: modelData.is_focused || drop.containsDrag ? 2 : 1
-                        border.color: modelData.is_focused || drop.containsDrag ? Theme.accent : Theme.border
+                        border.color: modelData.is_focused || drop.containsDrag ? Theme.accent : (Theme.glassStyle ? Theme.outlineVariant : Theme.border)
+                        Rectangle {
+                            visible: Theme.glassStyle
+                            anchors.top: parent.top
+                            anchors.topMargin: 1
+                            x: workspaceCard.radius
+                            width: Math.max(0, workspaceCard.width - workspaceCard.radius * 2)
+                            height: 1
+                            color: Theme.glassTopSheen
+                        }
                         DropArea {
                             id: drop
                             anchors.fill: parent
@@ -125,7 +134,7 @@ GlassPanel {
                                         required property var modelData
                                         Layout.fillWidth: true; Layout.preferredHeight: 64
                                         radius: 12
-                                        color: windowPointer.containsMouse ? Theme.alpha(Theme.accent, 0.20) : Theme.panel
+                                        color: windowPointer.containsMouse ? Theme.alpha(Theme.accent, 0.20) : (Theme.glassStyle ? Theme.surfaceContainer : Theme.panel)
                                         border.width: modelData.is_focused ? 1 : 0; border.color: Theme.accent
                                         opacity: root.draggedWindowId === modelData.id ? 0.45 : 1
                                         RowLayout {
@@ -197,9 +206,16 @@ GlassPanel {
         width: 196; padding: 6; popupType: Popup.Item
         closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
         background: Rectangle {
-            color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.panel; radius: Theme.smallRadius
-            border.width: Theme.liquidGlass ? 0 : 1; border.color: Theme.border
-            GlassMaterial { anchors.fill: parent; radius: parent.radius; visible: workspaceMenu.visible }
+            id: workspaceMenuBg
+            color: Theme.glassStyle ? "transparent" : Theme.panel; radius: Theme.smallRadius
+            border.width: Theme.glassStyle ? 0 : 1; border.color: Theme.border
+            GlassSurface {
+                anchors.fill: parent
+                radius: workspaceMenuBg.radius
+                visible: workspaceMenu.visible
+                frostOpacity: Math.max(0.88, Theme.glass.opacity ?? 0.58)
+                shadow: 2.0
+            }
         }
         contentItem: Loader {
             active: workspaceMenu.visible

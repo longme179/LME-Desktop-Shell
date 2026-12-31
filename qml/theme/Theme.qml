@@ -30,7 +30,6 @@ QtObject {
     readonly property bool glassStyle: !batterySaver
         && !reducedTransparency
         && (ShellState.preferences.surfaceStyle === "glass" || ShellState.preferences.surfaceStyle === "liquid")
-    readonly property bool liquidGlass: glassStyle
     readonly property bool glassDark: glassStyle && glass.polarity !== "light"
     readonly property bool glassLight: glassStyle && glass.polarity === "light"
     readonly property bool glassPointerGlint: glassStyle && glass.pointerGlint !== false

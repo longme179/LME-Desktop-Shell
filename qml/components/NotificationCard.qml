@@ -19,8 +19,8 @@ GlassPanel {
     readonly property bool overflowing: details.contentHeight > details.height + 1
     role: "notificationFill"
     radius: Theme.notificationRadius
-    color: Theme.liquidGlass ? "transparent" : Theme.alpha(Theme.notificationFill, Theme.notificationOpacity)
-    border.width: Theme.liquidGlass ? (entry.urgency === 2 ? 1 : 0) : Theme.notificationBorderWidth
+    color: Theme.glassStyle ? "transparent" : Theme.alpha(Theme.notificationFill, Theme.notificationOpacity)
+    border.width: Theme.glassStyle ? (entry.urgency === 2 ? 1 : 0) : Theme.notificationBorderWidth
     border.color: entry.urgency === 2 ? Theme.red : Theme.notificationBorder
     implicitHeight: Math.min(maximumHeight, header.implicitHeight + message.implicitHeight + padding * 2 + 16)
 

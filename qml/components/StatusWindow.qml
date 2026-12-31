@@ -37,7 +37,7 @@ PanelWindow {
     color: "transparent"; exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.namespace: "lme-osd"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    BackgroundEffect.blurRegion: visible && (ShellState.liquidBlurEnabled || ShellState.popupBlurEnabled) ? glassBlur : null
+    BackgroundEffect.blurRegion: visible && (ShellState.glassBlurEnabled || ShellState.popupBlurEnabled) ? glassBlur : null
     SurfaceBlurRegion { id: glassBlur; surface: transition.item as Item }
     mask: Region { item: root.shown ? transition : null }
     function retain() { if (ShellState.statusMessage) { message = ShellState.statusMessage; error = ShellState.statusError; } }

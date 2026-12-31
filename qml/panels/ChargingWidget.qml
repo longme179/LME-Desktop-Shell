@@ -12,9 +12,18 @@ Rectangle {
     readonly property bool busy: !!ShellState.pendingActions.chargeMode || !!charging.busy
     implicitHeight: content.implicitHeight + 32
     radius: Theme.claudeStyle ? Theme.cardRadius : 24
-    color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.surfaceContainerHigh, 0.78)
-    border.width: Theme.claudeStyle ? 1 : 0
+    color: (Theme.claudeStyle || Theme.glassStyle) ? Theme.cardFill : Theme.alpha(Theme.surfaceContainerHigh, 0.78)
+    border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0
     border.color: Theme.outlineVariant
+    Rectangle {
+        visible: Theme.glassStyle
+        anchors.top: parent.top
+        anchors.topMargin: 1
+        x: root.radius
+        width: Math.max(0, root.width - root.radius * 2)
+        height: 1
+        color: Theme.glassTopSheen
+    }
     ColumnLayout {
         id: content
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 16

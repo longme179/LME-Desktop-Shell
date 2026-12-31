@@ -1,4 +1,4 @@
-// REL: qml/theme/Theme.qml, config/liquid-glass.json – visual roles/tokens must remain coherent.
+// REL: qml/theme/Theme.qml, config/glass-material.json – visual roles/tokens must remain coherent.
 import QtQuick
 import QtQuick.Controls
 import "../theme"
@@ -52,41 +52,61 @@ Button {
     }
     background: Rectangle {
         id: plateRect
-        readonly property bool glassCoverActive: Theme.liquidGlass && buttonGlass.visible && buttonGlass.shaderActive
-        readonly property bool nestedGlassFallback: Theme.liquidGlass && buttonGlass.visible && !buttonGlass.shaderActive
+        readonly property bool glassPlatter: Theme.glassStyle && !root.flat && root.glassBackground && !root.selected
         readonly property bool claudeOutline: Theme.claudeStyle && !root.flat && !(root.selected && root.selectionFill)
+        readonly property real topInset: Math.min(radius, width / 2)
+        readonly property real topSpan: Math.max(0, width - topInset * 2)
         radius: root.radiusTarget
-        color: glassCoverActive ? "transparent" : root.targetFill
-        border.width: root.visualFocus ? 2 : (nestedGlassFallback || claudeOutline ? 1 : 0)
-        border.color: root.visualFocus ? Theme.accent : claudeOutline ? (root.hovered || root.down ? Theme.alpha(Theme.text, Theme.claudeDark ? 0.16 : 0.18) : Theme.outlineVariant) : Qt.rgba(1, 1, 1, root.hovered || root.down ? 0.24 : 0.14)
+        color: root.targetFill
+        border.width: root.visualFocus ? 2 : (glassPlatter || claudeOutline ? 1 : 0)
+        border.color: root.visualFocus
+            ? Theme.accent
+            : glassPlatter
+                ? (root.hovered || root.down ? Theme.border : Theme.outlineVariant)
+                : claudeOutline
+                    ? (root.hovered || root.down ? Theme.alpha(Theme.text, Theme.claudeDark ? 0.16 : 0.18) : Theme.outlineVariant)
+                    : Qt.rgba(1, 1, 1, root.hovered || root.down ? 0.24 : 0.14)
         Behavior on color { enabled: Theme.animations && Theme.animationDuration > 0; ColorMotion {} }
         Behavior on radius { enabled: Theme.animations; MotionAnimation {} }
-    }
-    GlassMaterial {
-        id: buttonGlass
-        parent: root.background
-        anchors.fill: parent
-        skipWhenNested: true
-        radius: root.plate ? root.plate.radius : root.cornerRadius
-        tintColor: {
-            if (root.selected && root.selectionFill) {
-                const sel = Qt.color(root.selectionColor);
-                return Theme.mix(Theme.panel, sel, sel.a);
-            }
-            const base = root.palette.active.button;
-            const custom = !Qt.colorEqual(base, Theme.buttonFill);
-            if (!custom && !root.hovered && !root.down) return Theme.panel;
-            const fill = Qt.color(root.targetFill);
-            return fill.a > 0 ? Theme.mix(Theme.panel, fill, fill.a) : Theme.panel;
+        HoverHandler {
+            id: glintHover
+            enabled: plateRect.glassPlatter && Theme.glassPointerGlint
         }
-        visible: !!root.background && root.glassBackground && (!root.selected || root.selectionFill || !Theme.glassSelection)
+        Rectangle {
+            visible: plateRect.glassPlatter && plateRect.topSpan > 0
+            x: plateRect.topInset
+            y: 1
+            width: plateRect.topSpan
+            height: 1
+            color: Theme.glassTopSheen
+        }
+        Rectangle {
+            readonly property real glintWidth: Math.min(plateRect.topSpan, Math.max(36, plateRect.width * 0.48))
+            readonly property real pointerX: glintHover.hovered ? glintHover.point.position.x : plateRect.width / 2
+            x: plateRect.topInset + Math.max(0, Math.min(plateRect.topSpan - glintWidth, pointerX - plateRect.topInset - glintWidth / 2))
+            y: 1
+            width: glintWidth
+            height: 1
+            opacity: plateRect.glassPlatter && Theme.glassPointerGlint && root.hovered ? 1 : 0
+            visible: opacity > 0.001 && plateRect.topSpan > 4
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.5; color: Theme.glassLight ? "#ffffff" : "#70ffffff" }
+                GradientStop { position: 1.0; color: "transparent" }
+            }
+            Behavior on opacity {
+                enabled: Theme.animations
+                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+            }
+        }
     }
     LiquidFeedback { objectName: "liquidFeedback"; z: -.5; hovered: root.hovered; pressed: root.down; originX: root.pressX; originY: root.pressY; radius: root.plate ? root.plate.radius : root.cornerRadius }
     contentItem: ShellText {
         text: root.text
         textFormat: Text.PlainText
         color: root.selected && root.selectionFill
-            ? (Theme.claudeStyle && Qt.colorEqual(root.selectionColor, Theme.buttonSelected) ? Theme.onPrimary : Theme.readableOn(buttonGlass.shaderActive ? buttonGlass.tintColor : root.selectionColor))
+            ? (Theme.claudeStyle && Qt.colorEqual(root.selectionColor, Theme.buttonSelected) ? Theme.onPrimary : Theme.readableOn(root.selectionColor))
             : root.palette.buttonText
         font: root.font
         horizontalAlignment: Text.AlignHCenter

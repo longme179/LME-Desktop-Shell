@@ -20,7 +20,13 @@ TextField {
         radius: Theme.claudeStyle ? 10 : (root.activeFocus && Theme.animations && !Theme.calmControls ? 12 : Theme.smallRadius)
         color: Theme.fieldFill
         border.width: root.activeFocus ? 2 : 1
-        border.color: root.activeFocus ? Theme.accent : (Theme.claudeStyle && root.hovered ? Theme.alpha(Theme.text, Theme.claudeDark ? 0.16 : 0.18) : Theme.outlineVariant)
+        border.color: root.activeFocus
+            ? Theme.accent
+            : Theme.glassStyle && root.hovered
+                ? Theme.border
+                : Theme.claudeStyle && root.hovered
+                    ? Theme.alpha(Theme.text, Theme.claudeDark ? 0.16 : 0.18)
+                    : Theme.outlineVariant
         Behavior on radius { MotionAnimation {} }
         Behavior on border.color { ColorMotion {} }
     }

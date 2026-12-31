@@ -28,7 +28,7 @@ Scope {
         color: "transparent"; exclusionMode: ExclusionMode.Ignore
         WlrLayershell.namespace: "lme-desktop-edit"; WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-        BackgroundEffect.blurRegion: editWindow.visible && (ShellState.liquidBlurEnabled || ShellState.popupBlurEnabled) ? editBlur : null
+        BackgroundEffect.blurRegion: editWindow.visible && (ShellState.glassBlurEnabled || ShellState.popupBlurEnabled) ? editBlur : null
         SurfaceBlurRegion { id: editBlur; surface: editGlass; radius: editGlass.radius }
         GlassPanel { id: editGlass; anchors.fill: parent }
         ColumnLayout {

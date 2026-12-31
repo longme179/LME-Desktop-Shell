@@ -13,7 +13,7 @@ GlassPanel {
         bottomRightRadius: Math.round(root.bottomRightRadius)
     }
     property string zone: ""
-    readonly property color fill: Theme.batterySaver ? Theme.solid(style.fillColor || Theme.barFill) : (Theme.liquidGlass || Theme.claudeStyle) ? Theme.barFill : style.fillColor || Theme.barFill
+    readonly property color fill: Theme.batterySaver ? Theme.solid(style.fillColor || Theme.barFill) : (Theme.glassStyle || Theme.claudeStyle) ? Theme.barFill : style.fillColor || Theme.barFill
     readonly property var style: zone ? Theme.islandStyle(zone) : ({})
     objectName: "barSurface"
     role: "barFill"
@@ -24,7 +24,7 @@ GlassPanel {
     topRightRadius: Theme.barCornerRadius("topRight", height, zone)
     bottomLeftRadius: Theme.barCornerRadius("bottomLeft", height, zone)
     bottomRightRadius: Theme.barCornerRadius("bottomRight", height, zone)
-    color: root.suppressVisual || Theme.liquidGlass ? "transparent" : Theme.alpha(fill, Theme.panelOpacity)
-    border.width: root.suppressVisual || Theme.liquidGlass ? 0 : Theme.claudeStyle ? 1 : zone ? (style.borderWidth === undefined ? 1 : style.borderWidth) : Theme.barBorderWidth
-    border.color: Theme.claudeStyle ? Theme.outlineVariant : Theme.liquidGlass ? Theme.barBorder : style.borderColor || Theme.barBorder
+    color: root.suppressVisual || Theme.glassStyle ? "transparent" : Theme.alpha(fill, Theme.panelOpacity)
+    border.width: root.suppressVisual || Theme.glassStyle ? 0 : Theme.claudeStyle ? 1 : zone ? (style.borderWidth === undefined ? 1 : style.borderWidth) : Theme.barBorderWidth
+    border.color: Theme.claudeStyle ? Theme.outlineVariant : Theme.glassStyle ? Theme.barBorder : style.borderColor || Theme.barBorder
 }

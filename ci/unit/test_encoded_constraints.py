@@ -162,7 +162,7 @@ class TestEncodedConstraints(unittest.TestCase):
     def test_shader_std140_ubo_uniforms_match_qml_properties(self):
         pairs = [
             ("qml/components/shaders/liquid-blob.frag", "qml/components/LiquidBlobSurface.qml"),
-            ("qml/components/shaders/liquid-glass.frag", "qml/components/GlassOptics.qml"),
+            ("qml/components/shaders/glass.frag", "qml/components/GlassSurface.qml"),
             ("qml/components/shaders/morph-shape.frag", "qml/components/MorphShape.qml"),
             ("qml/components/shaders/ripple.frag", "qml/components/LiquidFeedback.qml"),
             ("qml/components/shaders/wave-progress.frag", "qml/components/WaveProgress.qml"),

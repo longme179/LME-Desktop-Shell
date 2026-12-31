@@ -62,7 +62,7 @@ ShellRoot {
         implicitWidth: 1100; implicitHeight: 780
         minimumSize: Qt.size(800, 600)
         color: "transparent"
-        BackgroundEffect.blurRegion: window.visible && (ShellState.liquidBlurEnabled || ShellState.popupBlurEnabled) ? glassBlur : null
+        BackgroundEffect.blurRegion: window.visible && (ShellState.glassBlurEnabled || ShellState.popupBlurEnabled) ? glassBlur : null
         Region { id: glassBlur; regions: [bodyBlur, ...GlassState.popupsFor(window)] }
         SurfaceBlurRegion { id: bodyBlur; surface: view; radius: 28 }
         onClosed: root.close()

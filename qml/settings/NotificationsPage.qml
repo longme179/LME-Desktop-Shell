@@ -108,7 +108,7 @@ ColumnLayout {
     }
     SettingsCard {
         title: "Colors and fonts"
-        description: Theme.liquidGlass ? "Liquid glass uses neutral colors, its own opacity and a thin outline. Switch to Smoked in Appearance to edit saved colors. Font and layout settings still apply."
+        description: Theme.glassStyle ? "Glass uses its own polarity palette, frost opacity, and hairline outline. Switch to Smoked in Appearance to edit saved colors. Font and layout settings still apply."
             : Theme.claudeStyle ? "Claude editorial uses warm paper surfaces and 1px hairlines. Switch to Smoked in Appearance to edit saved colors. Font and layout settings still apply."
             : "Choose a color to edit HSV, alpha or hex. Notification colors also appear in Elements and fonts and are saved with Appearance profiles."
         Flow {

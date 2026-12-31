@@ -649,39 +649,33 @@ class TestP1AndP2CiInfraFixes(unittest.TestCase):
 
 
 class TestP0P1P2QmlAndJsFixes(unittest.TestCase):
-    def test_p1_6_glass_nesting_ignores_hidden_siblings_and_bar_panelstage_gate_allowed(self):
+    def test_p1_6_glass_surface_parking_hosts_and_no_legacy_nesting(self):
+        src = _strip_js_comments(_read("qml/components/GlassSurface.qml"))
+        fn_body = "function findParkingHosts(item, stopAt) {" + _extract_block(src, r"function\s+findParkingHosts\s*\([^)]*\)\s*\{") + "}"
         res = _run_node_eval(
             f"""
-            const fs = require('fs');
             const vm = require('vm');
-            const src = fs.readFileSync({json.dumps(str(REPO_ROOT / "qml/components/GlassNesting.js"))}, 'utf8')
-                .replace(/^\\.pragma\\s+library\\s*$/m, '');
             const ctx = {{}};
             vm.createContext(ctx);
-            vm.runInContext(src, ctx);
-            const root = {{parent: null, children: []}};
-            const hiddenGlass = {{isGlassFill: true, allowed: true, visible: false}};
-            const disallowedGlass = {{isGlassFill: true, allowed: false, visible: true}};
-            const visibleGlass = {{isGlassFill: true, allowed: true, visible: true}};
-            const implicitVisibleGlass = {{isGlassFill: true, allowed: true}};
-            const carrier1 = {{parent: root, children: []}};
-            root.children = [hiddenGlass, carrier1];
-            const onlyHidden = ctx.nestLevel(carrier1, null);
-            root.children = [disallowedGlass, carrier1];
-            const onlyDisallowed = ctx.nestLevel(carrier1, null);
-            root.children = [hiddenGlass, visibleGlass, carrier1];
-            const withVisible = ctx.nestLevel(carrier1, null);
-            const stoppedAtRoot = ctx.nestLevel(carrier1, root);
-            root.children = [implicitVisibleGlass, carrier1];
-            const withImplicit = ctx.nestLevel(carrier1, null);
-            console.log(JSON.stringify({{onlyHidden, onlyDisallowed, withVisible, stoppedAtRoot, withImplicit}}));
+            vm.runInContext({json.dumps(fn_body)}, ctx);
+            const win = {{parent: null}};
+            const slide = {{parent: win, isSlideLoader: true}};
+            const page = {{parent: slide, isPageHostSlot: true}};
+            const leaf = {{parent: page}};
+            const found = ctx.findParkingHosts(leaf, win);
+            const stopped = ctx.findParkingHosts(leaf, page);
+            const plain = ctx.findParkingHosts({{parent: win}}, win);
+            console.log(JSON.stringify({{
+                foundPage: found.page === page,
+                foundSlide: found.slide === slide,
+                stoppedNull: stopped.page === null && stopped.slide === null,
+                plainNull: plain.page === null && plain.slide === null,
+            }}));
             """
         )
-        self.assertEqual(res["onlyHidden"], 0)
-        self.assertEqual(res["onlyDisallowed"], 0)
-        self.assertEqual(res["withVisible"], 1)
-        self.assertEqual(res["stoppedAtRoot"], 0)
-        self.assertEqual(res["withImplicit"], 1)
+        self.assertEqual(res, {"foundPage": True, "foundSlide": True, "stoppedNull": True, "plainNull": True})
+        self.assertFalse((REPO_ROOT / "qml/components/GlassNesting.js").exists())
+        self.assertFalse((REPO_ROOT / "qml/components/GlassMaterial.qml").exists())
 
     def test_p1_17_monitor_state_gates_detail_poll_on_lock_and_clears_cores_when_disabled(self):
         src = _strip_js_comments(_read("qml/services/MonitorState.qml"))

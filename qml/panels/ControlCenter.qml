@@ -64,7 +64,7 @@ GlassPanel {
                 model: profiles.map(p => p.name)
                 currentIndex: profiles.findIndex(p => Object.keys(p).filter(k => k !== "name").every(k => Theme.settingsEqual(p[k], ShellState.preferences[k])))
                 enabled: !Theme.paletteLocked
-                displayText: Theme.liquidGlass ? "Liquid glass" : Theme.claudeStyle ? (Theme.claudeDark ? "Claude (Dark)" : "Claude (Light)") : currentIndex >= 0 ? currentText : "Custom appearance"
+                displayText: Theme.glassStyle ? (Theme.glassLight ? "Glass (Light)" : "Glass (Dark)") : Theme.claudeStyle ? (Theme.claudeDark ? "Claude (Dark)" : "Claude (Light)") : currentIndex >= 0 ? currentText : "Custom appearance"
                 Accessible.name: "Quick appearance profile"
                 onActivated: idx => {
                     const chosen = profiles[idx];
@@ -109,14 +109,14 @@ GlassPanel {
         }
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: tabGrid.implicitHeight + (Theme.claudeStyle ? 8 : 0)
-            radius: Theme.claudeStyle ? Theme.controlRadius + 3 : 0
-            color: Theme.claudeStyle ? Theme.surfaceContainer : "transparent"
-            border.width: Theme.claudeStyle ? 1 : 0
+            Layout.preferredHeight: tabGrid.implicitHeight + ((Theme.claudeStyle || Theme.glassStyle) ? 8 : 0)
+            radius: Theme.claudeStyle ? Theme.controlRadius + 3 : Theme.glassStyle ? Theme.cardRadius : 0
+            color: (Theme.claudeStyle || Theme.glassStyle) ? Theme.surfaceContainer : "transparent"
+            border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0
             border.color: Theme.outlineVariant
             Item {
                 anchors.fill: parent
-                anchors.margins: Theme.claudeStyle ? 4 : 0
+                anchors.margins: (Theme.claudeStyle || Theme.glassStyle) ? 4 : 0
                 StretchIndicator {
                     objectName: "controlTabIndicator"
                     targetItem: {
@@ -124,7 +124,7 @@ GlassPanel {
                         return root.tabIndex >= 0 && tabRepeater.itemAt(root.tabIndex)
                             ? tabRepeater.itemAt(root.tabIndex) as LiquidButton : null;
                     }
-                    fill: Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : Theme.liquidGlass ? Theme.buttonSelected : Theme.accent
+                    fill: Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : Theme.glassStyle ? Theme.workspaceActive : Theme.accent
                 }
                 GridLayout {
                     id: tabGrid; anchors.fill: parent; columnSpacing: 5; rowSpacing: 5
@@ -142,12 +142,12 @@ GlassPanel {
                             Layout.preferredWidth: 1
                             text: modelData.title
                             readonly property bool current: root.currentTab === modelData.legacyIndex
-                            flat: Theme.claudeStyle
+                            flat: Theme.claudeStyle || Theme.glassStyle
                             selected: Theme.animatedTabs && current; selectionFill: false
-                            selectionColor: Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : Theme.liquidGlass ? Theme.buttonSelected : Theme.accent
+                            selectionColor: Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : Theme.glassStyle ? Theme.workspaceActive : Theme.accent
                             Accessible.role: Accessible.PageTab; Accessible.selected: current
-                            palette.button: current && !Theme.animatedTabs ? (Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : Theme.liquidGlass ? Theme.buttonSelected : Theme.accent) : (Theme.claudeStyle ? "transparent" : Theme.surface)
-                            palette.buttonText: current ? (Theme.claudeStyle ? Theme.text : Theme.liquidGlass ? Theme.onPrimary : Theme.background) : (Theme.claudeStyle ? Theme.muted : Theme.text)
+                            palette.button: current && !Theme.animatedTabs ? (Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : Theme.glassStyle ? Theme.workspaceActive : Theme.accent) : ((Theme.claudeStyle || Theme.glassStyle) ? "transparent" : Theme.surface)
+                            palette.buttonText: current ? ((Theme.claudeStyle || Theme.glassStyle) ? Theme.text : Theme.background) : ((Theme.claudeStyle || Theme.glassStyle) ? Theme.muted : Theme.text)
                             onClicked: root.selectTab(modelData.id)
                         }
                     }

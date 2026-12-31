@@ -1,7 +1,7 @@
 #version 440
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Circular smin fillet math adapted from caelestia-dots/shell (blob.frag, GPL-3.0; third_party/Caelestia-LICENSE).
-// Rim/bezel/tint/grain optics match qml/components/shaders/liquid-glass.frag (third_party/Serpantinum-NOTICE).
+// Rim/bezel/tint/grain optics match qml/components/shaders/glass.frag (third_party/Serpantinum-NOTICE).
 // REL: qml/components/LiquidBlobSurface.qml – std140 UBO uniforms must match ShaderEffect properties.
 
 layout(location = 0) in vec2 qt_TexCoord0;
@@ -38,7 +38,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 radii5;
 };
 
-// Pre-normalized normalize(vec2(-0.55, -0.83)), matching liquid-glass.frag
+// Pre-normalized normalize(vec2(-0.55, -0.83)), matching glass.frag
 const vec2 lightDir = vec2(-0.5523364, -0.8336213);
 
 float sdRoundBox(vec2 p, vec2 b, vec4 r) {

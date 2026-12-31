@@ -190,9 +190,9 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: Math.max(74, savedApRow.implicitHeight + 24)
             radius: 16
-            color: Theme.surfaceContainerHigh
+            color: Theme.glassStyle ? Theme.surfaceContainer : Theme.surfaceContainerHigh
             border.width: 1
-            border.color: Theme.alpha(Theme.accent, 0.28)
+            border.color: Theme.alpha(Theme.accent, Theme.glassStyle ? 0.36 : 0.28)
             RowLayout {
                 id: savedApRow
                 anchors.fill: parent
@@ -254,7 +254,9 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: Math.max(74, apRow.implicitHeight + 24)
             radius: 16
-            color: Theme.surfaceContainerHigh
+            color: Theme.glassStyle ? Theme.surfaceContainer : Theme.surfaceContainerHigh
+            border.width: Theme.glassStyle ? 1 : 0
+            border.color: Theme.outlineVariant
             RowLayout {
                 id: apRow
                 anchors.fill: parent
@@ -370,11 +372,18 @@ ColumnLayout {
             onOpened: { if (!root.awaitingConnection) Qt.callLater(() => root.focusPasswordRequested()); }
             onClosed: { root.selectedNetwork = null; root.awaitingConnection = false; root.connectionError = ""; }
             background: Rectangle {
+                id: connectionDialogBg
                 radius: 24
-                color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.panel
-                border.width: Theme.liquidGlass ? 0 : 1
+                color: Theme.glassStyle ? "transparent" : Theme.panel
+                border.width: Theme.glassStyle ? 0 : 1
                 border.color: Theme.border
-                GlassMaterial { anchors.fill: parent; radius: parent.radius; visible: connectionDialog.visible }
+                GlassSurface {
+                    anchors.fill: parent
+                    radius: connectionDialogBg.radius
+                    visible: connectionDialog.visible
+                    frostOpacity: Math.max(0.88, Theme.glass.opacity ?? 0.58)
+                    shadow: 2.0
+                }
             }
             contentItem: Loader {
                 active: connectionDialog.visible

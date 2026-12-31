@@ -59,7 +59,15 @@ Flickable {
         color: Theme.cardFill
         border.width: 1
         border.color: Theme.outlineVariant
-        GlassMaterial { anchors.fill: parent; radius: parent.radius }
+        Rectangle {
+            visible: Theme.glassStyle
+            anchors.top: parent.top
+            anchors.topMargin: 1
+            x: card.radius
+            width: Math.max(0, card.width - card.radius * 2)
+            height: 1
+            color: Theme.glassTopSheen
+        }
 
         ColumnLayout {
             id: cardCol

@@ -9,7 +9,16 @@ Rectangle {
     readonly property var recording: ShellState.snapshot.recorder || {active:false}
     readonly property var outputs: Quickshell.screens.map(s=>s.name)
     implicitHeight: content.implicitHeight+28; radius: Theme.claudeStyle ? Theme.cardRadius : 20; color: Theme.cardFill
-    border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
+    border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0; border.color: Theme.outlineVariant
+    Rectangle {
+        visible: Theme.glassStyle
+        anchors.top: parent.top
+        anchors.topMargin: 1
+        x: root.radius
+        width: Math.max(0, root.width - root.radius * 2)
+        height: 1
+        color: Theme.glassTopSheen
+    }
     visible: ShellState.preferences.recordingEnabled !== false
     ColumnLayout {
         id: content; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 14; spacing: 10

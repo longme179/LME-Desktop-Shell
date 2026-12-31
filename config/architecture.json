@@ -72,7 +72,7 @@
   "appearance": [
    "qml/settings/AppearancePage.qml",
    "qml/settings/ElementsPage.qml",
-   "qml/settings/LiquidGlassSettings.qml"
+   "qml/settings/GlassSettings.qml"
   ],
   "behavior": [
    "qml/settings/BehaviorPage.qml"

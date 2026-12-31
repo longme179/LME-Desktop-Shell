@@ -21,7 +21,7 @@ PanelWindow {
     color: "transparent"; exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.namespace: "lme-undo"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    BackgroundEffect.blurRegion: visible && (ShellState.liquidBlurEnabled || ShellState.popupBlurEnabled) ? glassBlur : null
+    BackgroundEffect.blurRegion: visible && (ShellState.glassBlurEnabled || ShellState.popupBlurEnabled) ? glassBlur : null
     SurfaceBlurRegion { id: glassBlur; surface: transition.item as Item }
     mask: Region { item: transition.mounted && UndoState.pending ? transition : null }
     SlideLoader {

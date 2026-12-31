@@ -101,7 +101,6 @@ QtObject {
         && !reducedTransparency
         && (preferences.surfaceStyle === "glass" || preferences.surfaceStyle === "liquid")
         && (root.platform || {}).popupBlurSupported === true
-    readonly property bool liquidBlurEnabled: glassBlurEnabled
     readonly property bool barBlurEnabled: !demo
         && !batterySaverActive
         && !reducedTransparency

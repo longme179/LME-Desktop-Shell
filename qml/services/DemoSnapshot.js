@@ -433,7 +433,14 @@ function apply(snapshot, action, payload) {
     let message = "";
 
     if (action === "setting") {
-        if (req.key) next.preferences[req.key] = req.value;
+        const prefs = next.preferences || (next.preferences = {});
+        if (req.key === "glass" && req.token !== undefined) {
+            prefs.glass = Object.assign({}, prefs.glass || {}, {[req.token]: req.value});
+        } else if (req.key === "glass" && req.value && typeof req.value === "object") {
+            prefs.glass = Object.assign({}, prefs.glass || {}, req.value);
+        } else if (req.key) {
+            prefs[req.key] = req.value;
+        }
     } else if (action === "volume") {
         const cur = sys.audio.volume || 0;
         sys.audio.volume = clamp("delta" in req ? cur + Number(req.delta) : req.value, 0, 100);

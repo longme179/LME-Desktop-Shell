@@ -140,7 +140,7 @@ ColumnLayout {
     SettingsCard {
         title: "Material palette from wallpaper"
         enabled: !Theme.paletteLocked
-        description: Theme.liquidGlass ? "Liquid glass uses neutral colors. Switch to Smoked in Appearance to preview and apply Material palettes; your saved palette is preserved."
+        description: Theme.glassStyle ? "Glass uses its own polarity and tint source settings. Switch to Smoked in Appearance to preview and apply Material palettes; your saved palette is preserved."
             : Theme.claudeStyle ? "Claude editorial uses its own curated warm palette. Switch to Smoked in Appearance to preview and apply Material palettes; your saved palette is preserved."
             : "Choose a Material scheme, dark/light mode and contrast, then preview before applying. Dracula remains the default. Glass opacity and manual element overrides are preserved; no external app themes are changed. Requires matugen."
         RowLayout {
