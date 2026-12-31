@@ -8,6 +8,16 @@ import shlex
 import subprocess
 import sys
 
+from deploy_diag import (
+    collect_status,
+    default_dirs,
+    export_diagnostic_bundle,
+    find_quickshell_binary,
+    format_status_text,
+    read_shell_logs,
+    restart_shell,
+    sync_glass_blur,
+)
 from deploy_files import desktop, desktop_exec, paths, wrapper
 from deploy_niri import plan
 from deploy_niri_tree import validate
@@ -32,7 +42,25 @@ def parse():
     parser.add_argument('--niri-config', type=Path, help='Root config used by niri --config (default: NIRI_CONFIG or XDG config)')
     parser.add_argument('--jobs', type=int, default=2, choices=range(1, 17), metavar='1..16', help='Source build parallelism (default: 2)')
     parser.add_argument('--rollback', type=Path, metavar='REPORT_DIR', help='Restore a previous journal; refuse later user edits')
+    parser.add_argument('--tui', action='store_true', help='Launch the interactive AIO deploy and diagnostics TUI')
+    parser.add_argument('--dry-run', action='store_true', help='Force non-interactive read-only deploy dry-run even on a TTY')
+    parser.add_argument('--status', action='store_true', help='Print read-only runtime, niri, and deployment status')
+    parser.add_argument('--doctor', action='store_true', help='Run scripts/doctor.sh read-only checks')
+    parser.add_argument('--logs', action='store_true', help='Print recent LME Shell logs')
+    parser.add_argument('--errors-only', action='store_true', help='Filter --logs to warnings, errors, and binding loops')
+    parser.add_argument('--restart', action='store_true', help='Cleanly restart the live shell and verify IPC readiness')
+    parser.add_argument('--sync-blur', action='store_true', help='Write managed glass-blur.kdl from saved settings and validate niri')
+    parser.add_argument('--debug-bundle', nargs='?', const='AUTO', metavar='PATH', help='Export a redacted diagnostic text bundle (optional destination path)')
     return parser.parse_args()
+
+
+def _is_interactive_tty():
+    return (
+        sys.stdin.isatty()
+        and sys.stdout.isatty()
+        and os.environ.get('CI') != '1'
+        and os.environ.get('LME_NO_TUI') != '1'
+    )
 
 
 def session_conflicts(config):
@@ -55,9 +83,7 @@ def start_shell(command, binary):
 
 
 def deploy(args):
-    config = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home()/'.config'))).expanduser().absolute()
-    data = Path(os.environ.get('XDG_DATA_HOME', str(Path.home()/'.local/share'))).expanduser().absolute()
-    state = Path(os.environ.get('XDG_STATE_HOME', str(Path.home()/'.local/state'))).expanduser().absolute()
+    config, data, state = default_dirs()
     root = args.niri_config or Path(os.environ.get('NIRI_CONFIG') or config/'niri/config.kdl')
     targets = paths(ROOT, config, data, args.replace)
     shell, command, entry, managed = targets
@@ -130,14 +156,89 @@ def deploy(args):
 def main():
     args = parse()
     try:
+        actions = [
+            name for name, active in (
+                ('--tui', args.tui),
+                ('--status', args.status),
+                ('--doctor', args.doctor),
+                ('--logs', args.logs),
+                ('--restart', args.restart),
+                ('--sync-blur', args.sync_blur),
+                ('--debug-bundle', args.debug_bundle is not None),
+                ('--rollback', args.rollback is not None),
+                ('--install', args.install),
+            )
+            if active
+        ]
+        if len(actions) > 1:
+            raise ValueError('Choose only one action mode at a time: ' + ', '.join(actions))
+        if args.dry_run and actions:
+            raise ValueError('--dry-run cannot be combined with ' + ', '.join(actions))
+        if args.errors_only and not args.logs:
+            raise ValueError('--errors-only requires --logs')
+
+        if args.tui:
+            if not (sys.stdin.isatty() and sys.stdout.isatty()):
+                print(
+                    'Interactive TUI requires a TTY (stdin and stdout). '
+                    'Use --dry-run, --status, or --help in non-interactive shells.',
+                    file=sys.stderr,
+                )
+                return 1
+            from deploy_tui import run_tui
+            return int(run_tui(ROOT, args) or 0)
+
+        if args.status:
+            config, data, state = default_dirs()
+            status = collect_status(ROOT, config, data, state, niri_config=args.niri_config)
+            print(format_status_text(status))
+            return 0
+
+        if args.doctor:
+            result = subprocess.run(['bash', str(ROOT / 'scripts/doctor.sh')])
+            return result.returncode
+
+        if args.logs:
+            _, _, state = default_dirs()
+            text = read_shell_logs(state, errors_only=args.errors_only)
+            if text:
+                print(text)
+            else:
+                print('No matching shell log lines.' if args.errors_only else 'No shell logs found.')
+            return 0
+
+        if args.restart:
+            _, data, _ = default_dirs()
+            command = Path.home() / '.local/bin/lme-shell'
+            qs_binary = find_quickshell_binary(data, args.quickshell)
+            ok, message = restart_shell(command, qs_binary)
+            print(message, file=sys.stdout if ok else sys.stderr)
+            return 0 if ok else 1
+
+        if args.sync_blur:
+            config, _, _ = default_dirs()
+            ok, message = sync_glass_blur(config)
+            print(message, file=sys.stdout if ok else sys.stderr)
+            return 0 if ok else 1
+
+        if args.debug_bundle is not None:
+            config, data, state = default_dirs()
+            dest = None if args.debug_bundle == 'AUTO' else Path(args.debug_bundle)
+            bundle = export_diagnostic_bundle(ROOT, config, data, state, dest=dest)
+            print(bundle)
+            return 0
+
         if args.rollback:
             if os.geteuid() == 0: raise ValueError('Run rollback as your desktop user, not sudo')
             with locked(args.rollback.absolute().parent.parent/'deploy.lock'): Transaction.rollback(args.rollback)
             print('Rolled back user files; packages/repositories/helper retained.')
         elif args.install:
             if os.geteuid() == 0: raise ValueError('Run deploy as your desktop user, not sudo')
-            state = Path(os.environ.get('XDG_STATE_HOME', str(Path.home()/'.local/state')))
+            _, _, state = default_dirs()
             with locked(state/'lme-shell/deploy.lock'): deploy(args)
+        elif len(sys.argv) == 1 and not args.dry_run and _is_interactive_tty():
+            from deploy_tui import run_tui
+            return int(run_tui(ROOT, args) or 0)
         else: deploy(args)
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as exc:

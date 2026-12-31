@@ -157,13 +157,19 @@ Supported target: **Fedora 44** running a **niri 26.04+** Wayland session (basic
 git clone https://github.com/longme179/LME-Desktop-Shell.git ~/lme-fedora-niri-qs
 cd ~/lme-fedora-niri-qs
 
-# 1. Inspect the read-only deployment plan first (writes nothing)
+# 1. Launch the interactive AIO Setup & Debug TUI (or read-only dry-run in scripts/CI)
 ./deploy.sh
 
-# 2. Install packages, link the shell, validate niri config, and start
+# 2. Or apply directly from CLI: install packages, link shell, validate niri, and start
 ./deploy.sh --install --copr --start
+
+# 3. Quick diagnostics & debug helpers
+./deploy.sh --status              # Live shell, niri, Glass blur, and helper status
+./deploy.sh --logs --errors-only  # Filter shell warnings, errors, and binding loops
+./deploy.sh --debug-bundle        # Export a redacted diagnostic bundle (0600)
 ```
 
+- **All-in-One Setup & Debug TUI:** Running `./deploy.sh` in a terminal opens a zero-dependency interactive console for guided deploys, flag toggles, updates, journal rollbacks, Glass blur sync, live log tailing, IPC inspection, and redacted debug bundles (stays a strict read-only dry-run when piped or in CI).
 - **Safe & reversible:** Every deploy validates `niri validate` before publishing and writes a rollback journal (`./deploy.sh --rollback <REPORT_DIR>`).
 - **Conflict-aware:** `scripts/install-fedora.sh` automatically coexists with RPM Fusion `ffmpeg` and existing browsers, and skips `sudo dnf` entirely when dependencies are already installed.
 - **Optional privileged helpers:** Add `--charge-helper` (Lenovo charging thresholds) and/or `--vpn-helper` (multi-country split-tunnel helper) as needed.
@@ -269,7 +275,7 @@ python3 scripts/memory_report.py --label steady        # One-shot PSS/RSS memory
 ```
 
 LME enforces a strict **zero-fake-green CI** contract ([`docs/CI.md`](docs/CI.md)):
-- **364+ behavioral unit &amp; property tests** (`ci/unit/`) + **60/60 mutation score** (`ci/check_mutations.py`)
+- **382+ behavioral unit &amp; property tests** (`ci/unit/`) + **61/61 mutation score** (`ci/check_mutations.py`)
 - **`qmllint --max-warnings 0`** + debt ratchet (`ci/fedora_qmllint.sh`)
 - **Zero architecture cycles** (`scripts/check_architecture.py`) and zero hardcoded `font.pixelSize` or `font.weight` literals in `qml/`
 - **Byte-for-byte read-only deploy dry-run proof** (`ci/test_deploy_dryrun.sh`)

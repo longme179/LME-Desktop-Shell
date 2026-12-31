@@ -10,12 +10,21 @@ Use Ponytail + Modularity; no new daemon, runtime settings schema or dependencie
 From a permanent checkout, as your desktop user (do **not** sudo this command):
 
 ```bash
-./deploy.sh                         # Read-only plan
+./deploy.sh                         # Interactive AIO Setup & Debug TUI (TTY) or read-only dry-run (CI/piped)
+./deploy.sh --dry-run               # Force non-interactive read-only plan
 ./deploy.sh --install --copr --build-quickshell --charge-helper
+./deploy.sh --status                # Live shell, niri, blur, and helper health summary
+./deploy.sh --logs --errors-only    # Recent shell warnings, errors, and binding loops
+./deploy.sh --debug-bundle          # Export a redacted diagnostic bundle (0600)
 ```
 
-`deploy.sh` at the repository root runs the complete flow using the tested
-helpers in `scripts/`. The old `scripts/deploy.sh` forwards to this same command.
+`deploy.sh` at the repository root launches the all-in-one interactive TUI console
+(`scripts/deploy_tui.py` and `scripts/deploy_diag.py`) when run with no flags in an
+interactive terminal, while remaining a strict read-only dry-run in non-interactive
+scripts and CI (`--dry-run` or `LME_NO_TUI=1` forces CLI dry-run on a TTY).
+Additional one-shot subcommands include `--tui`, `--status`, `--doctor`, `--logs`,
+`--errors-only`, `--restart`, `--sync-blur`, and `--debug-bundle [PATH]`. The old
+`scripts/deploy.sh` forwards to this same command.
 
 DNF and sudo retain their interactive confirmations. `--copr` authorizes the
 documented third-party repository only if needed; `--build-quickshell` permits

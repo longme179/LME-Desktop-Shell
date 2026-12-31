@@ -432,6 +432,13 @@ MUTANTS = [
         "test": "ci/unit/test_glass_material.py",
     },
     {
+        "name": "deploy_diag.drop_secret_redaction",
+        "file": "scripts/deploy_diag.py",
+        "old": "    for pattern, repl in _REDACT_RULES:",
+        "new": "    for pattern, repl in ():",
+        "test": "ci/unit/test_deploy_tui.py",
+    },
+    {
         "name": "ControlCardLayout.js_drop_anti_void_tail_expand",
         "file": "qml/components/ControlCardLayout.js",
         "old": "        if (tallY - shortY <= 48) {",
@@ -441,7 +448,7 @@ MUTANTS = [
 ]
 
 COPY_DIRS = ("ci", "scripts", "config", "qml")
-COPY_FILES = ("shell.qml",)
+COPY_FILES = ("shell.qml", "deploy.sh")
 
 
 def _build_overlay(dst_root: pathlib.Path, copy_rel_paths: tuple[str, ...]) -> None:
@@ -481,7 +488,7 @@ def _build_overlay(dst_root: pathlib.Path, copy_rel_paths: tuple[str, ...]) -> N
         if not src.is_file():
             continue
         rel_p = pathlib.PurePosixPath(rel)
-        if rel_p in copy_set:
+        if rel_p in copy_set or rel == "deploy.sh":
             shutil.copy2(src, dst_root / rel)
         else:
             os.symlink(src, dst_root / rel)
