@@ -114,7 +114,7 @@ Rectangle {
                                 anchors.centerIn: parent
                                 width: parent.width - 14
                                 elide: Text.ElideRight
-                                text: "25:00 · 50% · #9580ff"
+                                text: "25:00 · 50% · " + String(Theme.accent)
                                 font.family: Theme.monoFamily
                                 font.pixelSize: Theme.monoSize
                                 font.features: ({ "tnum": 1 })
