@@ -223,6 +223,76 @@ class TestQmlJsPropertyInvariants(unittest.TestCase):
         )
         self.assertTrue(res["ok"])
 
+    # Invariant 14: ControlCardLayout zero overlaps, bounds, and exact height
+    def test_prop_control_card_layout_no_overlap_and_bounds(self):
+        res = _run_js_prop(
+            "qml/components/ControlCardLayout.js",
+            """(() => {
+              const rng = mulberry32(2026121414);
+              const sizes = ["auto", "half", "full"];
+              let ok = true;
+              for (let t = 0; t < 80; t++) {
+                const minTwo = randInt(rng, 420, 560);
+                const width = t % 5 === 0 ? randInt(rng, 0, minTwo - 1) : randInt(rng, minTwo, 960);
+                const colGap = randInt(rng, 0, 24);
+                const rowGap = randInt(rng, 0, 24);
+                const count = randInt(rng, 0, 10);
+                const cards = [];
+                const heightById = {};
+                const expectedIds = [];
+                for (let i = 0; i < count; i++) {
+                  const id = "card" + i;
+                  const visible = rng() < 0.78;
+                  const height = randInt(rng, 0, 380);
+                  const size = sizes[randInt(rng, 0, sizes.length - 1)];
+                  const wantsFull = rng() < 0.18;
+                  cards.push({id, visible, size, height, wantsFull});
+                  if (visible) {
+                    heightById[id] = height;
+                    expectedIds.push(id);
+                  }
+                }
+                const out = pack(cards, width, colGap, rowGap, minTwo);
+                const expectedCols = width >= minTwo ? 2 : 1;
+                if (out.columns !== expectedCols) { ok = false; break; }
+                const keys = Object.keys(out.items);
+                if (keys.length !== expectedIds.length) { ok = false; break; }
+                if (expectedIds.length === 0) {
+                  if (out.height !== 0) { ok = false; break; }
+                  continue;
+                }
+                let maxBottom = 0;
+                const rects = [];
+                for (const id of expectedIds) {
+                  const it = out.items[id];
+                  if (!it) { ok = false; break; }
+                  const h = heightById[id];
+                  if (it.x < 0 || it.y < 0 || it.width < 0 || out.height < 0) { ok = false; break; }
+                  if (it.x + it.width > width + 1e-6 || it.y + h > out.height + 1e-6) { ok = false; break; }
+                  if (expectedCols === 1 && (it.span !== 1 || it.col !== 0)) { ok = false; break; }
+                  if (it.span === 2 && it.col !== 0) { ok = false; break; }
+                  if (it.y + h > maxBottom) maxBottom = it.y + h;
+                  rects.push({x: it.x, y: it.y, w: it.width, h});
+                }
+                if (!ok) break;
+                if (Math.abs(out.height - maxBottom) > 1e-6) { ok = false; break; }
+                for (let i = 0; i < rects.length && ok; i++) {
+                  const a = rects[i];
+                  for (let j = i + 1; j < rects.length; j++) {
+                    const b = rects[j];
+                    if (a.x < b.x + b.w - 1e-6 && b.x < a.x + a.w - 1e-6 && a.y < b.y + b.h - 1e-6 && b.y < a.y + a.h - 1e-6) {
+                      ok = false;
+                      break;
+                    }
+                  }
+                }
+                if (!ok) break;
+              }
+              return {ok};
+            })()""",
+        )
+        self.assertTrue(res["ok"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -424,6 +424,13 @@ MUTANTS = [
         "new": "        if (false)",
         "test": "ci/unit/test_qml_js_logic.py",
     },
+    {
+        "name": "ControlCardLayout.js_drop_anti_void_tail_expand",
+        "file": "qml/components/ControlCardLayout.js",
+        "old": "        if (tallY - shortY <= 48) {",
+        "new": "        if (false) {",
+        "test": "ci/unit/test_qml_js_logic.py",
+    },
 ]
 
 COPY_DIRS = ("ci", "scripts", "config", "qml")

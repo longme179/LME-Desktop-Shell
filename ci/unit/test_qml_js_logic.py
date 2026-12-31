@@ -2239,5 +2239,136 @@ class TestWifiQrJs(unittest.TestCase):
         self.assertEqual([d["version"] for d in res], [1, 4, 7, 10])
 
 
+class TestControlCardLayoutJs(unittest.TestCase):
+    MOD = "qml/components/ControlCardLayout.js"
+
+    def test_empty_and_hidden_cards_produce_zero_height(self):
+        res = _run_node(
+            self.MOD,
+            "(() => ({"
+            "  emptyWide: pack([], 600, 12, 12, 500),"
+            "  emptyNarrow: pack([], 400, 12, 12, 500),"
+            "  hiddenOnly: pack(["
+            "    {id: 'a', visible: false, size: 'auto', height: 200},"
+            "    {id: '', visible: true, size: 'auto', height: 100},"
+            "    null"
+            "  ], 600, 12, 12, 500)"
+            "}))()",
+        )
+        self.assertEqual(res["emptyWide"], {"columns": 2, "height": 0, "items": {}})
+        self.assertEqual(res["emptyNarrow"], {"columns": 1, "height": 0, "items": {}})
+        self.assertEqual(res["hiddenOnly"], {"columns": 2, "height": 0, "items": {}})
+
+    def test_narrow_width_stacks_single_column(self):
+        cards = [
+            {"id": "weather", "visible": True, "size": "auto", "height": 180},
+            {"id": "media", "visible": True, "size": "full", "height": 120},
+            {"id": "capture", "visible": True, "size": "half", "height": 150},
+        ]
+        res = _run_node(self.MOD, f"pack({json.dumps(cards)}, 460, 12, 10, 500)")
+        self.assertEqual(res["columns"], 1)
+        self.assertEqual(res["height"], 180 + 10 + 120 + 10 + 150)
+        self.assertEqual(res["items"]["weather"], {"x": 0, "y": 0, "width": 460, "span": 1, "col": 0})
+        self.assertEqual(res["items"]["media"], {"x": 0, "y": 190, "width": 460, "span": 1, "col": 0})
+        self.assertEqual(res["items"]["capture"], {"x": 0, "y": 320, "width": 460, "span": 1, "col": 0})
+
+    def test_five_cards_pack_balanced_two_columns_shorter_than_row_grid(self):
+        cards = [
+            {"id": "weather", "visible": True, "size": "auto", "height": 220},
+            {"id": "charging", "visible": True, "size": "auto", "height": 140},
+            {"id": "media", "visible": True, "size": "auto", "height": 90},
+            {"id": "resources", "visible": True, "size": "auto", "height": 190},
+            {"id": "capture", "visible": True, "size": "auto", "height": 180},
+        ]
+        res = _run_node(self.MOD, f"pack({json.dumps(cards)}, 600, 12, 12, 500)")
+        self.assertEqual(res["columns"], 2)
+        self.assertEqual(res["items"]["weather"], {"x": 0, "y": 0, "width": 294, "span": 1, "col": 0})
+        self.assertEqual(res["items"]["charging"], {"x": 306, "y": 0, "width": 294, "span": 1, "col": 1})
+        self.assertEqual(res["items"]["media"], {"x": 306, "y": 152, "width": 294, "span": 1, "col": 1})
+        self.assertEqual(res["items"]["resources"], {"x": 0, "y": 232, "width": 294, "span": 1, "col": 0})
+        self.assertEqual(res["items"]["capture"], {"x": 306, "y": 254, "width": 294, "span": 1, "col": 1})
+        row_locked_height = max(220, 140) + 12 + max(90, 190) + 12 + 180
+        self.assertEqual(res["height"], 434)
+        self.assertLess(res["height"], row_locked_height)
+
+    def test_solo_card_auto_expands_to_full_width(self):
+        cards = [
+            {"id": "weather", "visible": False, "size": "auto", "height": 200},
+            {"id": "media", "visible": True, "size": "auto", "height": 140},
+        ]
+        res = _run_node(self.MOD, f"pack({json.dumps(cards)}, 600, 12, 12, 500)")
+        self.assertEqual(res["columns"], 2)
+        self.assertEqual(res["height"], 140)
+        self.assertEqual(res["items"], {"media": {"x": 0, "y": 0, "width": 600, "span": 2, "col": 0}})
+
+    def test_flush_tail_orphan_expands_full_width_and_imbalanced_fills_shorter_col(self):
+        flush = [
+            {"id": "a", "visible": True, "size": "auto", "height": 150},
+            {"id": "b", "visible": True, "size": "auto", "height": 170},
+            {"id": "c", "visible": True, "size": "auto", "height": 180},
+        ]
+        boundary_expand = [
+            {"id": "a", "visible": True, "size": "auto", "height": 150},
+            {"id": "b", "visible": True, "size": "auto", "height": 198},
+            {"id": "c", "visible": True, "size": "auto", "height": 140},
+        ]
+        imbalanced = [
+            {"id": "a", "visible": True, "size": "auto", "height": 150},
+            {"id": "b", "visible": True, "size": "auto", "height": 199},
+            {"id": "c", "visible": True, "size": "auto", "height": 140},
+        ]
+        res = _run_node_batch(
+            self.MOD,
+            {
+                "flush": f"pack({json.dumps(flush)}, 600, 12, 12, 500)",
+                "boundary": f"pack({json.dumps(boundary_expand)}, 600, 12, 12, 500)",
+                "imbalanced": f"pack({json.dumps(imbalanced)}, 600, 12, 12, 500)",
+            },
+        )
+        self.assertEqual(res["flush"]["items"]["c"], {"x": 0, "y": 182, "width": 600, "span": 2, "col": 0})
+        self.assertEqual(res["flush"]["height"], 362)
+        self.assertEqual(res["boundary"]["items"]["c"], {"x": 0, "y": 210, "width": 600, "span": 2, "col": 0})
+        self.assertEqual(res["imbalanced"]["items"]["c"], {"x": 0, "y": 162, "width": 294, "span": 1, "col": 0})
+        self.assertEqual(res["imbalanced"]["height"], 302)
+
+    def test_wants_full_and_explicit_full_create_barriers(self):
+        cards = [
+            {"id": "weather", "visible": True, "size": "auto", "height": 180},
+            {"id": "charging", "visible": True, "size": "auto", "height": 150},
+            {"id": "media", "visible": True, "size": "auto", "height": 340, "wantsFull": True},
+            {"id": "resources", "visible": True, "size": "full", "height": 160},
+            {"id": "capture", "visible": True, "size": "auto", "height": 140},
+        ]
+        res = _run_node(self.MOD, f"pack({json.dumps(cards)}, 600, 12, 12, 500)")
+        self.assertEqual(res["items"]["weather"], {"x": 0, "y": 0, "width": 294, "span": 1, "col": 0})
+        self.assertEqual(res["items"]["charging"], {"x": 306, "y": 0, "width": 294, "span": 1, "col": 1})
+        self.assertEqual(res["items"]["media"], {"x": 0, "y": 192, "width": 600, "span": 2, "col": 0})
+        self.assertEqual(res["items"]["resources"], {"x": 0, "y": 544, "width": 600, "span": 2, "col": 0})
+        self.assertEqual(res["items"]["capture"], {"x": 0, "y": 716, "width": 600, "span": 2, "col": 0})
+        self.assertEqual(res["height"], 856)
+
+    def test_tail_span_is_fixed_point_under_height_changes(self):
+        res = _run_node(
+            self.MOD,
+            "(() => {"
+            "  const flushSpans = [60, 140, 260, 480].map(h => pack(["
+            "    {id: 'a', visible: true, size: 'auto', height: 150},"
+            "    {id: 'b', visible: true, size: 'auto', height: 170},"
+            "    {id: 'c', visible: true, size: 'auto', height: h}"
+            "  ], 600, 12, 12, 500).items.c);"
+            "  const imbSpans = [60, 140, 260, 480].map(h => pack(["
+            "    {id: 'a', visible: true, size: 'auto', height: 120},"
+            "    {id: 'b', visible: true, size: 'auto', height: 220},"
+            "    {id: 'c', visible: true, size: 'auto', height: h}"
+            "  ], 600, 12, 12, 500).items.c);"
+            "  return {flushSpans, imbSpans};"
+            "})()",
+        )
+        for placement in res["flushSpans"]:
+            self.assertEqual(placement, {"x": 0, "y": 182, "width": 600, "span": 2, "col": 0})
+        for placement in res["imbSpans"]:
+            self.assertEqual(placement, {"x": 0, "y": 132, "width": 294, "span": 1, "col": 0})
+
+
 if __name__ == "__main__":
     unittest.main()
