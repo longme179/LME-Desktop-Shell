@@ -432,10 +432,10 @@ MUTANTS = [
         "test": "ci/unit/test_glass_material.py",
     },
     {
-        "name": "deploy_diag.drop_github_pat_redaction",
+        "name": "deploy_diag.drop_secret_redaction",
         "file": "scripts/deploy_diag.py",
-        "old": '    (re.compile(r"\\bgithub_pat_[A-Za-z0-9_]+\\b"), "***REDACTED***"),',
-        "new": '    (re.compile(r"\\bgithub_pat_never_match_sentinel\\b"), "***REDACTED***"),',
+        "old": "    for pattern, repl in _REDACT_RULES:",
+        "new": "    for pattern, repl in ():",
         "test": "ci/unit/test_deploy_tui.py",
     },
     {
@@ -448,7 +448,7 @@ MUTANTS = [
 ]
 
 COPY_DIRS = ("ci", "scripts", "config", "qml")
-COPY_FILES = ("shell.qml",)
+COPY_FILES = ("shell.qml", "deploy.sh")
 
 
 def _build_overlay(dst_root: pathlib.Path, copy_rel_paths: tuple[str, ...]) -> None:
@@ -488,7 +488,7 @@ def _build_overlay(dst_root: pathlib.Path, copy_rel_paths: tuple[str, ...]) -> N
         if not src.is_file():
             continue
         rel_p = pathlib.PurePosixPath(rel)
-        if rel_p in copy_set:
+        if rel_p in copy_set or rel == "deploy.sh":
             shutil.copy2(src, dst_root / rel)
         else:
             os.symlink(src, dst_root / rel)
