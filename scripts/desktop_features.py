@@ -344,7 +344,7 @@ def control_layout(value):
             or item["id"] not in {*modules, "sliders"}
             or item["id"] in seen
             or type(item["enabled"]) is not bool
-            or item["size"] not in ("half", "full")
+            or item["size"] not in ("auto", "half", "full")
         ):
             raise ValueError("Invalid control module")
         seen.add(item["id"])

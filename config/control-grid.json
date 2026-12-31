@@ -3,27 +3,27 @@
     {
       "id": "weather",
       "title": "Weather",
-      "size": "full"
+      "size": "auto"
     },
     {
       "id": "charging",
       "title": "Battery charging",
-      "size": "full"
+      "size": "auto"
     },
     {
       "id": "media",
       "title": "Media player",
-      "size": "full"
+      "size": "auto"
     },
     {
       "id": "resources",
       "title": "System resources",
-      "size": "full"
+      "size": "auto"
     },
     {
       "id": "capture",
       "title": "Recording & capture status",
-      "size": "full"
+      "size": "auto"
     }
   ],
   "tiles": [
