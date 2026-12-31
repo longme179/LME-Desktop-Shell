@@ -1,5 +1,24 @@
 ## Unreleased
 
+## 6.7.0 — 2026-12-31
+
+### Surface engines & visual design
+- **Rebuilt 2-tier Glass design system (#286):** Replaced legacy Liquid Glass with a clean-room `Glass` architecture (`glass.frag` + `GlassSurface.qml`; deleted `GlassMaterial.qml`, `GlassOptics.qml`, `GlassNesting.js`, `liquid-glass.frag`, and `LiquidGlassSettings.qml`). Added dedicated Dark and Light Glass polarity, Neutral/Wallpaper/Custom tint sources, `Crystal` / `Frosted` / `Airy` material presets, `GlassSettings.qml` with a live preview card and collapsible Advanced tuning, automatic `~/.config/lme-shell/glass-blur.kdl` sync using `niri 26.04+` `passes` / `offset` / `saturation` / `noise` / `xray`, and automatic migration from saved `liquid` / `liquidGlass` preferences. Active GPU glass surfaces in Control Center dropped from ~18 nested shaders to 2.
+- **Claude Editorial 2.0 (#263, #264, #284, #285):** Introduced and upgraded the warm editorial surface style around Open Claude UI and Anthropic CDS 4-tier surfaces (`#141413`..`#30302e` dark OLED charcoal and `#f3f2eb`..`#ffffff` light parchment), terracotta clay accents (`#d97757` / `#c96442` / `#c6613f`), 1-border translucent hairlines, top dark specular highlights, `--cds-ease-swift` editorial motion, borderless Settings sidebar navigation, and a full purple-free README and media refresh (#267, #285).
+- **Unified 9-role Typography Scale & 5-role Font Weights (#266, #268, #269):** Replaced raw QML `font.pixelSize` and `font.weight` literals with 9 independent semantic size roles (including Top Bar up to 26 px with auto-height floor and hero lock/widget clocks) and 5 per-role weight selectors, paired with live `Theme.accent` typography previews.
+
+### Native features & daily-driver UX
+- **Zero-applet native Settings (#279, #280, #281):** Added native Network Settings (IPv4/IPv6, DNS, static routes, priority, metered mode, hotspot), native Bluetooth Settings (adapters, discoverability, pairing, OBEX transfers), and native PipeWire Audio Settings (outputs, inputs, L/R balance, port latency, recording streams), dropping `nm-connection-editor`, `blueman`, and `pavucontrol` from default package installs.
+- **Dynamic masonry Control Center (#282, #283):** Resolved the `ControlDashboard` `Loader` self-visibility deadlock (#282) and added `ControlCardLayout.js` 2-column dynamic masonry with `auto` card sizing, idle media collapse, and full-width Lyrics promotion (#283).
+- **All-in-One Setup & Debug TUI (#287):** Upgraded `./deploy.sh` into a zero-dependency Python 3 stdlib interactive 4-tab console (`deploy_tui.py`, `deploy_diag.py`) covering guided deploys, toggleable flags, updates, journal rollbacks with diff previews, Glass blur sync, privileged helper management, live log tailing, IPC inspection, and redacted `0600` diagnostic bundles, plus one-shot CLI subcommands (`--status`, `--doctor`, `--logs`, `--restart`, `--sync-blur`, `--debug-bundle`) while keeping the non-interactive read-only dry-run contract intact.
+- **Daily-driver polish (#271, #273):** Surfaced saved Wi-Fi networks prominently, refined Connected and peripheral battery badges, and added `Surface: Glass Dark` and `Surface: Glass Light` Launcher commands.
+
+### Bugfixes, performance & CI
+- **Runtime & hardware fixes (#261, #262, #265, #272, #274, #275, #277, #278):** Fixed Activity Island Cava visualizer and continuous ambient shape motion (#262), RPM Fusion `ffmpeg` conflict and idempotent `install-fedora.sh` runs (#265), power-profile detection and switching (#274), Flameshot fullscreen and floating `niri` rules (#275), Lenovo `charge_control` `canSet` and helper sync guards (#277), CLI hotpath lazy-import regressions (#278), and `pstack` benchmark audit findings (#272).
+- **Architecture & quality gates (#258, #259, #260, #270, #276):** Modernized repository guardrails (`pstack`), pruned legacy QML source-grep tests in favor of behavioral assertions, resolved structural debt across panels and scripts, re-baselined `qmllint` for Qt 6.11.3 (`8` baseline findings, `0` new), and reached **382/382** passing unit/property/PTY tests and **61/61** killed mutations.
+
+[Compare 6.6.0 → 6.7.0](https://github.com/longme179/LME-Desktop-Shell/compare/6.6.0...6.7.0)
+
 ## 6.6.0 — 2026-12-22
 
 ### Performance & architecture
