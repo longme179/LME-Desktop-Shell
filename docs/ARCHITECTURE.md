@@ -69,7 +69,7 @@ gesture actions/labels. Project required tool names to the runner whitelist, ret
 legacy tools until their descriptors migrate; do not require a shared TOOLS edit per new feature.
 `config/control-grid.json` remains authoritative for card/tile sizes, placement and
 visibility defaults; extend it with stable tab records and entry references, not duplicate them.
-`config/liquid-glass.json`, `theme-tokens.json` and `palettes.json` remain authoritative
+`config/glass-material.json`, `theme-tokens.json` and `palettes.json` remain authoritative
 for their fields. Descriptors reference these catalogs; they do not copy their contents.
 
 Registry outputs: `bar(id)`, `panel(id)`, `page(key)` return validated descriptors/factories;

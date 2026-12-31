@@ -60,8 +60,10 @@ Unset XDG paths use the standard `~/.config`, `~/.local/share`, `~/.local/state`
 defaults. Existing niri symlinks are retained. Customized old LME fragments are
 patched selectively; identical bundled copies are replaced by the managed include.
 Existing global blur settings are preserved. On niri >=26.04, the optional
-Settings-generated `lme-shell/liquid-blur.kdl` is included automatically.
-On older supported niri, blur integration is omitted and reported by the version.
+Settings-generated `lme-shell/glass-blur.kdl` is included automatically (with
+`optional=true`), replacing any prior managed include for legacy
+`liquid-blur.kdl`. On older supported niri, blur integration is omitted and
+reported by the version.
 
 Conflicts covered: Mod+Space, Mod+A, Mod+V, Mod+N, Mod+Comma, Mod+Tab,
 Mod+Shift+Tab, Mod+Shift+A, Mod+Shift+E; simple Waybar/Mako/Dunst/SwayNC/known
@@ -117,7 +119,7 @@ changes when the installation is already correct.
    mixed shell commands and unwritable included files rather than guess.
 5. Append one managed include last. Generate startup, shortcuts, floating-window
    and supported non-xray blur rules. Preserve existing global blur; wire the
-   optional Settings-created liquid-blur snippet. Preserve other custom settings.
+   optional Settings-created `glass-blur.kdl` snippet. Preserve other custom settings.
    Missing user config gets a small usable base, without changing output modes.
 6. Stage candidates next to their originals to preserve relative resource paths;
    validate the complete staged include tree with `niri validate --config` before

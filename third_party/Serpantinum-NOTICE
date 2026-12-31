@@ -1,50 +1,50 @@
-Serpantinum Liquid Glass renderer
+Serpantinum components and derived optics
 Copyright (C) 2026 Illia Miroshnichenko
 License: AGPL-3.0-or-later; full text: Serpantinum-LICENSE.md
 Source: https://github.com/ilyamiro/serpantinum
-Revision: cfdd81039163feab0609cac76521ae62c85a2609
+Revisions:
+- cfdd81039163feab0609cac76521ae62c85a2609 (glass rim/bezel/meniscus shading)
+- 87d3b92730d40da432b125865c67059695b6e1c6 (GlassLens timing, app_rank decay)
+- 2aa00c378b492113181d26427399a30aff1805e5 (Switch pill, equalizer UI/state)
 
-Adapted files:
-- src/quickshell/reusables/display/LiquidGlass.qml -> qml/components/GlassOptics.qml
-- src/assets/shaders/effects/liquid_glass.frag -> qml/components/shaders/liquid-glass.frag
-  (including its compiled .qsb artifact)
-- src/quickshell/reusables/display/glassNesting.js -> qml/components/GlassNesting.js
-  (walk adapted at upstream revision 2aa00c378b492113181d26427399a30aff1805e5)
+Status of the main Glass renderer:
+The former Serpantinum-adapted glass renderer and nesting walker (originally
+adapted from LiquidGlass.qml, liquid_glass.frag, and glassNesting.js) have been
+removed from LME Shell. The current 2-tier glass renderer
+(qml/components/GlassSurface.qml, qml/components/shaders/glass.frag and its
+compiled .qsb, qml/settings/GlassSettings.qml, and scripts/glass_material.py)
+is a clean-room LME implementation under AGPL-3.0-or-later.
 
-LME changes (current): GlassOptics and liquid-glass.frag are simplified to a
-single translucent tint layer (tint color, tint amount, panel opacity), procedural
-grain, and geometry-based edge highlight/rim (SDF rounded box, edge gradient,
-hairline/wide/broad/meniscus lighting). The shader does not sample desktop
-background or wallpaper textures; blur comes only from the niri compositor.
-Earlier LME modifications that added wallpaper snapshot backdrops, compositor-
-yield blending, adaptive contrast, and related lens sampling have been removed.
+Retained adapted and derived files:
 
-Glass-on-glass nesting (Liquid Glass 2.0 G1): LME wires the walk into its own
-GlassMaterial host. The level counts marked ancestor strata (GlassMaterial and
-GlassPanel carry upstream's isGlassFill marker); the walk skips the carrier
-(the child of a stratum that contains the walker), so a marked glass container
-counts through its own embedded layer, never as itself. The level recomputes
-only on tree events: parent changes and childrenChanged on watched ancestors,
-coalesced with Qt.callLater and bounded to 48 levels. The domain stops at the
-host window's content item. Nested optics attenuate rim and grain before values
-are passed into the renderer.
+1. Fluid blob glass shading:
+- src/assets/shaders/effects/liquid_glass.frag (at cfdd81039163feab0609cac76521ae62c85a2609)
+  -> rim, bevel/bezel, meniscus, and grain shading retained inside
+  qml/components/shaders/liquid-blob.frag (including its compiled .qsb artifact),
+  combined with circular smooth-min (smin) SDF math adapted from Caelestia
+  blob.frag (GPL-3.0; third_party/Caelestia-LICENSE).
 
-Selection-lens design reference (no upstream animation/backdrop engine copied):
-src/quickshell/reusables/display/GlassLens.qml at
-87d3b92730d40da432b125865c67059695b6e1c6. StretchIndicator
-(qml/components/StretchIndicator.qml, SPDX MIT, DMS-derived base) derives Lens
-2.0 timing/behavior (leading-fast/trailing-slow OutExpo, lift/magnify, latch,
-settle) from GlassLens.qml (PR #90, 4c170cc/ddef193) without copying the
-upstream animation/backdrop discovery engine; it keeps its existing DMS-derived
-spring edges and the shared LME glass material/press lift. The file retains an
-AGPL derivation comment and this notice reference.
+2. Segmented switch pill:
+- Serpantinum Switch pill design (at 2aa00c378b492113181d26427399a30aff1805e5)
+  -> qml/components/SegmentSwitch.qml (AGPL-3.0-or-later), adapted to LME theme
+  tokens, Glass Tier-1 top sheen, and Claude Editorial surface states.
 
-Launch-score decay:
-src/quickshell/launcher/app_rank.py at
-87d3b92730d40da432b125865c67059695b6e1c6 -> scripts/launcher_history.py.
-The adapted seven-day decay and per-launch weight remain AGPL-3.0-or-later.
-LME adds bounded daily records, atomic private writes, locking, validation and
-local error reporting; no focus-time SQLite database or tracking daemon is used.
+3. Selection-lens timing reference (no upstream animation/backdrop engine copied):
+- src/quickshell/reusables/display/GlassLens.qml (at 87d3b92730d40da432b125865c67059695b6e1c6)
+  -> qml/components/StretchIndicator.qml (SPDX MIT, DMS-derived base) derives
+  Lens 2.0 timing/behavior (leading-fast/trailing-slow OutExpo, lift/magnify,
+  latch, settle) from GlassLens.qml without copying the upstream animation or
+  backdrop discovery engine. It renders its optical lens with LME's
+  GlassSurface.qml and retains its DMS-derived spring edges, an AGPL derivation
+  comment, and this notice reference.
+
+4. Launch-score decay:
+- src/quickshell/launcher/app_rank.py (at 87d3b92730d40da432b125865c67059695b6e1c6)
+  -> scripts/launcher_history.py.
+  The adapted seven-day decay and per-launch weight remain AGPL-3.0-or-later.
+  LME adds bounded daily records, atomic private writes, locking, validation,
+  and local error reporting; no focus-time SQLite database or tracking daemon
+  is used.
 
 These adapted files remain AGPL-3.0-or-later. LME's GPLv3-covered portions retain
 their licenses; combining the renderers follows GPLv3/AGPLv3 section 13, including
@@ -63,23 +63,22 @@ Adapted files:
   and qml/components/EqualizerAudioControls.qml
 - src/quickshell/media/MusicPresetButton.qml -> qml/components/EqualizerPresets.qml
   (as an inline chip in the preset rows)
-- src/quickshell/media/MusicEqualizerState.qml -> qml/services/EqualizerState.qml
-  and the staging/revert logic of scripts/equalizer_actions.py
-- src/quickshell/media/equalizer.sh -> scripts/equalizer_actions.py
-  (eq_state document, preset table, daemon auto-start retry, channel test tone)
+- src/quickshell/media/MusicEqualizerState.qml and src/quickshell/media/equalizer.sh
+  -> qml/services/EqualizerState.qml (eq_state document, preset table, staging
+  and revert logic, daemon auto-start retry, channel test tone)
 - src/assets/shaders/vfx/eq_lightning.frag -> qml/components/shaders/eq-lightning.frag
   (including its compiled .qsb artifact)
 - Panel/page composition and animations adapt MusicEqView.qml, MusicAudioView.qml,
   MusicBottomHeader.qml and the intro sequences of MusicPopup.qml into
   qml/panels/EqualizerPanel.qml and qml/settings/EqualizerPage.qml.
 
-LME changes: backend-owned state document persisted under XDG_STATE_HOME with the
-LME action registry replacing upstream's bash script and FileView watcher; the
+LME changes: state document persisted under XDG_STATE_HOME directly from
+EqualizerState.qml replacing upstream's bash script and FileView watcher; the
 lightning/pulse visuals drop MultiEffect for plain QML rectangles; LME theme
-tokens, spring motion and component set (GlassPanel, LiquidButton, ExpressiveSwitch)
-replace ThemeBackend/GlassFill; the segmented control is a fresh LME component
-following the upstream Switch pill design. The two-second local-write suppression
-window, optimistic applies, revert-on-view-switch, dimming Dynamic EQ overlay with
-the toggle outside the dimmed area, per-band pulses and the eq_lightning strand
-remain upstream behavior. These adapted files remain AGPL-3.0-or-later; the
-GPLv3/AGPLv3 section 13 combination terms above apply unchanged.
+tokens, spring motion, and component set (GlassPanel, LiquidButton, ExpressiveSwitch)
+replace ThemeBackend/GlassFill; SegmentSwitch adapts the upstream Switch pill
+design. The two-second local-write suppression window, optimistic applies,
+revert-on-view-switch, dimming Dynamic EQ overlay with the toggle outside the
+dimmed area, per-band pulses, and the eq_lightning strand remain upstream
+behavior. These adapted files remain AGPL-3.0-or-later; the GPLv3/AGPLv3
+section 13 combination terms above apply unchanged.
