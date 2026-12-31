@@ -9,6 +9,7 @@ import "../services"
 import "../services/PowerModel.js" as PowerModel
 import "../theme"
 import "../components"
+import "../components/ControlCardLayout.js" as CardLayout
 
 Item {
     id: root
@@ -24,6 +25,9 @@ Item {
     readonly property var players: ShellState.demo ? [] : Mpris.players.values
     property string selectedPlayerName: ""
     readonly property var player: players.find(item => item.dbusName === selectedPlayerName) || players.find(item => item.isPlaying) || players[0] || null
+    readonly property bool hasMedia: ShellState.demo || player !== null
+    property bool mediaLyricsExpanded: false
+    onHasMediaChanged: if (!hasMedia) mediaLyricsExpanded = false
     MediaPresentation { id: mediaPresentation; player: root.player; enabled: ShellState.preferences.mediaStability !== false }
     readonly property var mediaDisplay: mediaPresentation.current
     readonly property date now: clock.date
@@ -114,24 +118,89 @@ Item {
                     batterySaver: batterySaverModule, equalizer: equalizerModule, vpn: vpnModule, wallpaper: wallpaperModule, settings: settingsModule, power: powerModule})
             }
             LiquidButton { visible: root.editing; text: "Reset grid"; enabled: quickGrid.ready; onClicked: quickGrid.reset() }
-            GridLayout {
-                id: content; Layout.fillWidth: true
-                columns: width >= 500 ? 2 : 1
-                columnSpacing: 12; rowSpacing: Theme.cardSpacing
+            Item {
+                id: content
+                Layout.fillWidth: true
+                property bool ready: false
+                property int layoutRevision: 0
+                property bool layoutPending: false
+                property var layoutPlan: ({columns: 1, height: 0, items: {}})
+                implicitHeight: layoutPlan.height
+
+                function markReady() {
+                    if (!ready && width > 0 && !layoutPending) ready = true;
+                }
+
+                function recomputeLayout() {
+                    layoutPending = false;
+                    const specs = [];
+                    for (let i = 0; i < root.cards.length; i++) {
+                        const entry = root.cards[i];
+                        if (!entry || !entry.id) continue;
+                        const loader = i < cardRepeater.count ? cardRepeater.itemAt(i) as Loader : null;
+                        if (!loader || !loader.active) continue;
+                        const loaded = loader.item as Item;
+                        specs.push({
+                            id: entry.id,
+                            visible: true,
+                            size: entry.size || "auto",
+                            height: loaded ? Math.max(0, loaded.implicitHeight) : 0,
+                            wantsFull: entry.id === "media" && root.mediaLyricsExpanded
+                        });
+                    }
+                    layoutPlan = CardLayout.pack(specs, content.width, 12, Theme.cardSpacing, 500);
+                    layoutRevision++;
+                    if (!ready && content.width > 0) Qt.callLater(markReady);
+                }
+
+                function scheduleLayout() {
+                    if (layoutPending) return;
+                    layoutPending = true;
+                    Qt.callLater(recomputeLayout);
+                }
+
+                onWidthChanged: scheduleLayout()
+                Component.onCompleted: scheduleLayout()
+
+                Connections {
+                    target: Theme
+                    function onCardSpacingChanged() { content.scheduleLayout(); }
+                }
+                Connections {
+                    target: root
+                    function onCardsChanged() { content.scheduleLayout(); }
+                    function onMediaLyricsExpandedChanged() { content.scheduleLayout(); }
+                }
+
                 Repeater {
+                    id: cardRepeater
                     model: ControlRegistry.cards.length
+                    onItemAdded: content.scheduleLayout()
+                    onItemRemoved: content.scheduleLayout()
                     delegate: Loader {
                         id: card
                         required property int index
                         readonly property var modelData: root.cards[index] || null
+                        readonly property var placement: modelData && content.layoutPlan.items ? (content.layoutPlan.items[modelData.id] || null) : null
+                        readonly property real measuredHeight: item ? Math.max(0, (item as Item).implicitHeight) : 0
                         objectName: "controlCard-" + (modelData ? modelData.id : "")
                         active: modelData !== null && modelData.enabled && root.cardComponents[modelData.id] !== null
                         enabled: !root.editing
                         visible: active
-                        Layout.fillWidth: true; Layout.preferredWidth: 1
-                        Layout.columnSpan: content.columns === 1 || modelData && modelData.size === "full" ? content.columns : 1
-                        Layout.preferredHeight: item ? (item as Item).implicitHeight : 0
+                        x: placement ? placement.x : 0
+                        y: placement ? placement.y : 0
+                        width: placement ? placement.width : content.width
+                        height: measuredHeight
+                        clip: height < measuredHeight - 0.5
                         sourceComponent: modelData ? root.cardComponents[modelData.id] : null
+                        onActiveChanged: content.scheduleLayout()
+                        onVisibleChanged: content.scheduleLayout()
+                        onMeasuredHeightChanged: content.scheduleLayout()
+                        onModelDataChanged: content.scheduleLayout()
+                        Behavior on x { enabled: content.ready && Theme.animations && !Theme.calmControls; MotionAnimation {} }
+                        Behavior on y { enabled: content.ready && Theme.animations && !Theme.calmControls; MotionAnimation {} }
+                        Behavior on width { enabled: content.ready && Theme.animations && !Theme.calmControls; MotionAnimation {} }
+                        Behavior on height { enabled: content.ready && Theme.animations && !Theme.calmControls; MotionAnimation {} }
                     }
                 }
             }
@@ -262,7 +331,6 @@ Item {
     Component {
         id: mediaModule
         Rectangle {
-            Layout.fillWidth: true
             implicitHeight: media.implicitHeight + 28
             MediaAmbient { anchors.fill: parent; anchors.margins: 12; presented: root.presented; playing: ShellState.demo ? ActivityState.demoPlaying : !!root.player && root.player.isPlaying }
             radius: Theme.claudeStyle ? Theme.cardRadius : 20
@@ -272,7 +340,9 @@ Item {
             GlassMaterial { anchors.fill: parent; radius: parent.radius }
             ColumnLayout {
                 id: media
-                anchors.fill: parent
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: 14
                 spacing: 10
                 RowLayout {
@@ -293,10 +363,20 @@ Item {
                         Caption { Layout.fillWidth: true; text: root.mediaDisplay ? root.mediaDisplay.artist || root.mediaDisplay.identity : "Play media in an app"; textFormat: Text.PlainText; elide: Text.ElideRight }
                     }
                 }
-                MediaActions { Layout.fillWidth: true; player: root.player; prefix: "control" }
+                MediaActions { visible: root.hasMedia; Layout.fillWidth: true; player: root.player; prefix: "control" }
                 AudioVisualizer { Layout.fillWidth: true; hasMedia: root.player !== null; presented: root.presented; playing: !!root.player && root.player.isPlaying }
                 MediaProgress { objectName: "controlMediaProgress"; Layout.fillWidth: true; presented: root.presented; player: root.player }
-                LyricsView { Layout.fillWidth: true; presented: root.presented; player: root.player }
+                LyricsView {
+                    id: mediaLyrics
+                    visible: root.hasMedia && ShellState.preferences.lyricsEnabled !== false
+                    Layout.fillWidth: true
+                    presented: root.presented
+                    player: root.player
+                    Component.onCompleted: root.mediaLyricsExpanded = expanded
+                    onExpandedChanged: root.mediaLyricsExpanded = expanded
+                    onVisibleChanged: if (!visible && expanded) expanded = false
+                    Component.onDestruction: root.mediaLyricsExpanded = false
+                }
                 LiquidComboBox {
                     id: playerSelector
                     objectName: "controlPlayerSelector"
@@ -320,7 +400,7 @@ Item {
             GlassMaterial { anchors.fill: parent; radius: parent.radius }
             ColumnLayout {
                 id: resourcesColumn
-                anchors.fill: parent; anchors.margins: 14
+                anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 14
                 RowLayout {
                     Layout.fillWidth: true
                     ColumnLayout {
@@ -367,7 +447,7 @@ Item {
     }
     Component {
         id: captureModule
-        RecorderWidget { Layout.fillWidth: true; visible: ShellState.preferences.recordingEnabled !== false }
+        RecorderWidget { visible: ShellState.preferences.recordingEnabled !== false }
     }
     Component {
         id: overviewModule
