@@ -159,7 +159,6 @@ class TestLaneASecurity(unittest.TestCase):
                 deploy_niri.plan(cfg, REPO_ROOT, pathlib.Path(tmp) / "lme-shell", "/usr/local/bin/lme-shell", (26, 4))
             managed.unlink()
 
-            # Dangling symlink for glass-blur.kdl inside shell config dir
             shell_cfg = pathlib.Path(tmp) / "lme-shell"
             shell_cfg.mkdir()
             glass_blur = shell_cfg / "glass-blur.kdl"

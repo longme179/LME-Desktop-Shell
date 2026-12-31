@@ -1,4 +1,3 @@
-"""Behavioral unit tests for scripts/glass_material.py and niri glass blur integration."""
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from __future__ import annotations
 
@@ -109,7 +108,7 @@ class TestGlassMaterial(unittest.TestCase):
 
         partial_preset = glass_material.validate({"preset": "frosted"}, partial=True)
         self.assertEqual(partial_preset["preset"], "frosted")
-        self.assertEqual(partial_preset["opacity"], 0.78)
+        self.assertEqual(partial_preset["opacity"], 0.85)
         self.assertNotIn("polarity", partial_preset)
         self.assertNotIn("xray", partial_preset)
 

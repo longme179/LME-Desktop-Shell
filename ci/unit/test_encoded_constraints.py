@@ -184,6 +184,14 @@ class TestEncodedConstraints(unittest.TestCase):
                     f"Uniform {name!r} from {frag_rel} missing property declaration in {qml_rel}",
                 )
 
+    def test_glass_and_liquid_blob_share_light_direction(self):
+        light_re = re.compile(r"const\s+vec2\s+lightDir\s*=\s*vec2\(([^)]+)\)\s*;")
+        glass_match = light_re.search((REPO_ROOT / "qml/components/shaders/glass.frag").read_text(encoding="utf-8"))
+        blob_match = light_re.search((REPO_ROOT / "qml/components/shaders/liquid-blob.frag").read_text(encoding="utf-8"))
+        self.assertIsNotNone(glass_match)
+        self.assertIsNotNone(blob_match)
+        self.assertEqual(glass_match.group(1), blob_match.group(1))
+
     def test_battery_saver_refuses_corrupt_state_and_flushes_before_hardware_apply(self):
         import battery_saver
 

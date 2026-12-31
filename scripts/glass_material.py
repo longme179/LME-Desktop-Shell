@@ -67,7 +67,6 @@ DEFAULTS = {key: _validate_control(key, item["default"]) for key, item in CONTRO
 
 
 def _load_blur_rules() -> str:
-    """Extract the layer-rule and window-rule blur blocks from config/niri/lme-shell.kdl."""
     text = _NIRI_FRAGMENT.read_text(encoding="utf-8")
     section_start = text.find(_BLUR_SECTION)
     if section_start < 0:

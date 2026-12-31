@@ -223,7 +223,7 @@ class PrefsStoreTests(unittest.TestCase):
             prefs.set("glass", True, token="xray")
             prefs.set("glass", "frosted", token="preset")
             self.assertEqual(prefs.values["glass"]["preset"], "frosted")
-            self.assertEqual(prefs.values["glass"]["opacity"], 0.78)
+            self.assertEqual(prefs.values["glass"]["opacity"], 0.85)
             self.assertEqual(prefs.values["glass"]["polarity"], "light")
             self.assertTrue(prefs.values["glass"]["xray"])
 

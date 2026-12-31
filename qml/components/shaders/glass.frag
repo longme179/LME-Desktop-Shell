@@ -65,8 +65,8 @@ void main() {
         float sdWide = sdRoundBox(p - vec2(0.0, 3.0), halfB, radii);
         float tight = 1.0 - smoothstep(-0.75, 3.5, sdTight);
         float wide = 1.0 - smoothstep(-1.5, 8.5, sdWide);
-        float baseShadow = mix(0.14, 0.09, isLight);
-        shadow = clamp((0.55 * tight + 0.45 * wide) * baseShadow * sScale, 0.0, mix(0.42, 0.28, isLight));
+        float baseShadow = mix(0.14, 0.14, isLight);
+        shadow = clamp((0.55 * tight + 0.45 * wide) * baseShadow * sScale, 0.0, mix(0.42, 0.36, isLight));
     }
 
     if (dist > 1.0) {
@@ -85,7 +85,7 @@ void main() {
     vec3 premul = tintColor.rgb * baseA;
     float surfA = baseA;
 
-    float outerHalo = exp(-t / 0.85) * (isLight < 0.5 ? 0.34 : 0.14);
+    float outerHalo = exp(-t / 0.85) * (isLight < 0.5 ? 0.34 : 0.24);
     premul *= (1.0 - outerHalo);
     surfA = surfA + outerHalo * (1.0 - surfA);
 

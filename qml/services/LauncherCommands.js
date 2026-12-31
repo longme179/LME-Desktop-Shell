@@ -44,7 +44,7 @@ function buildCommands(ctx, settingsPages) {
             id: "cmd-style-glass-dark",
             group: "Appearance",
             name: "Surface: Glass Dark",
-            detail: glassActive && !glassLight ? "Appearance · Active" : "Appearance · Smoked crystal glass with luminous bevels",
+            detail: glassActive && !glassLight ? "Appearance · Active" : "Appearance · Dark crystal glass with luminous bevels",
             keywords: "theme dark glass crystal liquid blur style surface",
             shellIcon: "settings",
             command: {type: "multiSetting", items: [{key: "surfaceStyle", value: "glass"}, {key: "glass", token: "polarity", value: "dark"}]}
