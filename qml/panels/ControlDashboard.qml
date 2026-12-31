@@ -127,7 +127,7 @@ Item {
                         objectName: "controlCard-" + (modelData ? modelData.id : "")
                         active: modelData !== null && modelData.enabled && root.cardComponents[modelData.id] !== null
                         enabled: !root.editing
-                        visible: active && (!item || (item as Item).visible)
+                        visible: active
                         Layout.fillWidth: true; Layout.preferredWidth: 1
                         Layout.columnSpan: content.columns === 1 || modelData && modelData.size === "full" ? content.columns : 1
                         Layout.preferredHeight: item ? (item as Item).implicitHeight : 0
