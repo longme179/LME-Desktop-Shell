@@ -9,7 +9,7 @@ AbstractButton {
     property string iconName: ""
     property int iconSize: 18
     property int glyphSize: 17
-    property real cornerRadius: height / 2
+    property real cornerRadius: Theme.claudeStyle ? Theme.controlRadius : height / 2
     property string tooltip: text
     property bool showTooltip: true
     property bool active: false
@@ -66,7 +66,7 @@ AbstractButton {
                 strokeWidth: root.visualFocus ? 2 : 0
             }
         }
-        border.width: root.visualFocus && !Theme.shapeMorph ? 2 : (Theme.claudeStyle && (root.hovered || root.active) ? 1 : 0)
+        border.width: root.visualFocus && !Theme.shapeMorph ? 2 : 0
         border.color: root.visualFocus ? Theme.accent : Theme.border
         Behavior on radius { enabled: Theme.animations; MotionAnimation {} }
     }

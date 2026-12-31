@@ -43,7 +43,7 @@ ComboBox {
             ? (root.down ? Theme.buttonPressed : root.hovered && root.enabled ? Theme.buttonHover : root.palette.button)
             : (root.down ? Qt.lighter(root.palette.button, 1.18) : root.hovered && root.enabled ? Qt.lighter(root.palette.button, 1.1) : root.palette.button)
         border.width: root.visualFocus ? 2 : 1
-        border.color: root.visualFocus ? Theme.accent : Theme.claudeStyle ? Theme.border : Theme.alpha(Theme.border, root.enabled ? 0.65 : 0.35)
+        border.color: root.visualFocus ? Theme.accent : Theme.claudeStyle ? (root.hovered && root.enabled ? Theme.alpha(Theme.text, Theme.claudeDark ? 0.16 : 0.18) : Theme.outlineVariant) : Theme.alpha(Theme.border, root.enabled ? 0.65 : 0.35)
         Behavior on color { ColorMotion {} }
         Behavior on radius { MotionAnimation {} }
         GlassMaterial { anchors.fill: parent; radius: parent.radius }
@@ -87,7 +87,9 @@ ComboBox {
 
         background: Rectangle {
             radius: 8
-            color: option.highlighted || option.hovered ? Theme.alpha(Theme.accent, 0.24) : root.currentIndex === option.index ? Theme.alpha(Theme.accent, 0.12) : "transparent"
+            color: Theme.claudeStyle
+                ? (option.highlighted || option.hovered ? Theme.buttonHover : root.currentIndex === option.index ? Theme.primaryContainer : "transparent")
+                : (option.highlighted || option.hovered ? Theme.alpha(Theme.accent, 0.24) : root.currentIndex === option.index ? Theme.alpha(Theme.accent, 0.12) : "transparent")
             Behavior on color { ColorMotion {} }
         }
         contentItem: ShellText {
@@ -144,10 +146,10 @@ ComboBox {
         }
 
         background: Rectangle {
-            color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.panel
-            radius: Theme.smallRadius
+            color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.claudeStyle ? Theme.cardFill : Theme.panel
+            radius: Theme.claudeStyle ? Theme.cardRadius : Theme.smallRadius
             border.width: Theme.liquidGlass ? 0 : 1
-            border.color: Theme.border
+            border.color: Theme.claudeStyle ? Theme.outlineVariant : Theme.border
             GlassMaterial { anchors.fill: parent; radius: parent.radius; visible: menu.visible }
         }
         contentItem: Loader {
