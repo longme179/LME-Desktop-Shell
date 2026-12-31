@@ -122,7 +122,6 @@ Item {
                 id: content
                 Layout.fillWidth: true
                 property bool ready: false
-                property int layoutRevision: 0
                 property bool layoutPending: false
                 property var layoutPlan: ({columns: 1, height: 0, items: {}})
                 implicitHeight: layoutPlan.height
@@ -149,7 +148,6 @@ Item {
                         });
                     }
                     layoutPlan = CardLayout.pack(specs, content.width, 12, Theme.cardSpacing, 500);
-                    layoutRevision++;
                     if (!ready && content.width > 0) Qt.callLater(markReady);
                 }
 

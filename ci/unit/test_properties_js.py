@@ -223,7 +223,6 @@ class TestQmlJsPropertyInvariants(unittest.TestCase):
         )
         self.assertTrue(res["ok"])
 
-    # Invariant 14: ControlCardLayout zero overlaps, bounds, and exact height
     def test_prop_control_card_layout_no_overlap_and_bounds(self):
         res = _run_js_prop(
             "qml/components/ControlCardLayout.js",
