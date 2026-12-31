@@ -123,8 +123,6 @@ ComboBox {
         width: Math.max(root.width, 176)
         implicitHeight: Math.min((menuLoader.item ? (menuLoader.item as ListView).contentHeight : Math.max(36, root.count * 36)) + topPadding + bottomPadding, maxMenuHeight)
         padding: 6
-        // Keep the menu inside the shell's surface, independent of the system Qt style.
-        popupType: Popup.Item
         onAboutToShow: {
             const ov = root.Overlay.overlay;
             if (!ov) {

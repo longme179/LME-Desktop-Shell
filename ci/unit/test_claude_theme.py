@@ -1,4 +1,3 @@
-"""Unit tests for the Claude editorial surface theme catalog and WCAG contrast."""
 import json
 import pathlib
 import re
