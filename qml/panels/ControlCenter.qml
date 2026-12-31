@@ -107,43 +107,52 @@ GlassPanel {
             }
             Item { Layout.fillWidth: true }
         }
-        Item {
-            Layout.fillWidth: true; Layout.preferredHeight: tabGrid.implicitHeight
-            StretchIndicator {
-                objectName: "controlTabIndicator"
-                targetItem: {
-                    tabRepeater.population;
-                    return root.tabIndex >= 0 && tabRepeater.itemAt(root.tabIndex)
-                        ? tabRepeater.itemAt(root.tabIndex) as LiquidButton : null;
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: tabGrid.implicitHeight + (Theme.claudeStyle ? 8 : 0)
+            radius: Theme.claudeStyle ? Theme.controlRadius + 3 : 0
+            color: Theme.claudeStyle ? Theme.surfaceContainer : "transparent"
+            border.width: Theme.claudeStyle ? 1 : 0
+            border.color: Theme.outlineVariant
+            Item {
+                anchors.fill: parent
+                anchors.margins: Theme.claudeStyle ? 4 : 0
+                StretchIndicator {
+                    objectName: "controlTabIndicator"
+                    targetItem: {
+                        tabRepeater.population;
+                        return root.tabIndex >= 0 && tabRepeater.itemAt(root.tabIndex)
+                            ? tabRepeater.itemAt(root.tabIndex) as LiquidButton : null;
+                    }
+                    fill: Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : Theme.liquidGlass ? Theme.buttonSelected : Theme.accent
                 }
-                fill: Theme.claudeStyle ? Theme.primaryContainer : Theme.liquidGlass ? Theme.buttonSelected : Theme.accent
-            }
-        GridLayout {
-            id: tabGrid; anchors.fill: parent; columnSpacing: 5; rowSpacing: 5
-            columns: width >= 620 ? root.tabEntries.length : 3
-            Repeater {
-                id: tabRepeater; model: root.tabEntries
-                // Qt Repeater.itemAt() is non-notifiable during async incubation; bump population so bindings re-run.
-                property int population: 0
-                onItemAdded: population++
-                onItemRemoved: population--
-                delegate: LiquidButton {
-                    required property var modelData
-                    required property int index
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: 1
-                    text: modelData.title
-                    readonly property bool current: root.currentTab === modelData.legacyIndex
-                    flat: Theme.claudeStyle
-                    selected: Theme.animatedTabs && current; selectionFill: false
-                    selectionColor: Theme.claudeStyle ? Theme.primaryContainer : Theme.liquidGlass ? Theme.buttonSelected : Theme.accent
-                    Accessible.role: Accessible.PageTab; Accessible.selected: current
-                    palette.button: current && !Theme.animatedTabs ? (Theme.claudeStyle ? Theme.primaryContainer : Theme.liquidGlass ? Theme.buttonSelected : Theme.accent) : (Theme.claudeStyle ? "transparent" : Theme.surface)
-                    palette.buttonText: current ? (Theme.claudeStyle ? Theme.text : Theme.liquidGlass ? Theme.onPrimary : Theme.background) : (Theme.claudeStyle ? Theme.muted : Theme.text)
-                    onClicked: root.selectTab(modelData.id)
+                GridLayout {
+                    id: tabGrid; anchors.fill: parent; columnSpacing: 5; rowSpacing: 5
+                    columns: width >= 620 ? root.tabEntries.length : 3
+                    Repeater {
+                        id: tabRepeater; model: root.tabEntries
+                        // Qt Repeater.itemAt() is non-notifiable during async incubation; bump population so bindings re-run.
+                        property int population: 0
+                        onItemAdded: population++
+                        onItemRemoved: population--
+                        delegate: LiquidButton {
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 1
+                            text: modelData.title
+                            readonly property bool current: root.currentTab === modelData.legacyIndex
+                            flat: Theme.claudeStyle
+                            selected: Theme.animatedTabs && current; selectionFill: false
+                            selectionColor: Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : Theme.liquidGlass ? Theme.buttonSelected : Theme.accent
+                            Accessible.role: Accessible.PageTab; Accessible.selected: current
+                            palette.button: current && !Theme.animatedTabs ? (Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : Theme.liquidGlass ? Theme.buttonSelected : Theme.accent) : (Theme.claudeStyle ? "transparent" : Theme.surface)
+                            palette.buttonText: current ? (Theme.claudeStyle ? Theme.text : Theme.liquidGlass ? Theme.onPrimary : Theme.background) : (Theme.claudeStyle ? Theme.muted : Theme.text)
+                            onClicked: root.selectTab(modelData.id)
+                        }
+                    }
                 }
             }
-        }
         }
         PageHost {
             id: dashboard

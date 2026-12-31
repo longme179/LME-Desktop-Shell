@@ -11,7 +11,10 @@ Rectangle {
     function timeLabel(seconds) { if (seconds === null || seconds === undefined) return "Time unavailable"; const minutes=Math.ceil(seconds/60); return Math.floor(minutes/60)+"h "+(minutes%60)+"m "+(battery.charging ? "to full" : "remaining"); }
     readonly property bool busy: !!ShellState.pendingActions.chargeMode || !!charging.busy
     implicitHeight: content.implicitHeight + 32
-    radius: 24; color: Theme.alpha(Theme.surfaceContainerHigh, 0.78)
+    radius: Theme.claudeStyle ? Theme.cardRadius : 24
+    color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.surfaceContainerHigh, 0.78)
+    border.width: Theme.claudeStyle ? 1 : 0
+    border.color: Theme.outlineVariant
     ColumnLayout {
         id: content
         anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 16

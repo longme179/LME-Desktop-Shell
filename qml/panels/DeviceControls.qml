@@ -45,7 +45,7 @@ Flickable {
         radius: 14
         color: isConnected ? Theme.alpha(Theme.green, 0.10) : Theme.surfaceContainerHigh
         border.width: 1
-        border.color: isConnected ? Theme.alpha(Theme.green, 0.40) : Theme.border
+        border.color: isConnected ? Theme.alpha(Theme.green, 0.40) : (Theme.claudeStyle ? Theme.outlineVariant : Theme.border)
 
         RowLayout {
             id: btRow
@@ -125,7 +125,7 @@ Flickable {
             radius: Theme.cardRadius
             color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
             border.width: Theme.claudeStyle ? 1 : 0
-            border.color: Theme.border
+            border.color: Theme.outlineVariant
             ColumnLayout {
                 id: wifiCol
                 anchors.left: parent.left
@@ -148,7 +148,7 @@ Flickable {
                 radius: Theme.cardRadius
                 color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
                 border.width: Theme.claudeStyle ? 1 : 0
-                border.color: Theme.border
+                border.color: Theme.outlineVariant
 
                 ColumnLayout {
                     id: btCol
@@ -284,7 +284,7 @@ Flickable {
                 radius: Theme.cardRadius
                 color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
                 border.width: Theme.claudeStyle ? 1 : 0
-                border.color: Theme.border
+                border.color: Theme.outlineVariant
                 ColumnLayout {
                     id: mirrorCol
                     anchors.left: parent.left

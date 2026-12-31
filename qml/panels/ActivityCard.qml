@@ -12,8 +12,8 @@ ColumnLayout {
     Rectangle {
         visible: ActivityState.recording.active === true
         Layout.fillWidth: true; implicitHeight: recordingContent.implicitHeight + 28
-        radius: Theme.claudeStyle ? Theme.cardRadius : 20; color: Theme.secondaryContainer
-        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.border
+        radius: Theme.claudeStyle ? Theme.cardRadius : 20; color: Theme.claudeStyle ? Theme.cardFill : Theme.secondaryContainer
+        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
         GlassMaterial { anchors.fill: parent; radius: parent.radius }
         RowLayout {
             id: recordingContent
@@ -29,8 +29,8 @@ ColumnLayout {
     }
     Rectangle {
         Layout.fillWidth: true; implicitHeight: mediaContent.implicitHeight + 28
-        radius: Theme.claudeStyle ? Theme.cardRadius : 22; color: Theme.surfaceContainerHigh
-        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.border
+        radius: Theme.claudeStyle ? Theme.cardRadius : 22; color: Theme.claudeStyle ? Theme.cardFill : Theme.surfaceContainerHigh
+        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
         GlassMaterial { anchors.fill: parent; radius: parent.radius }
         MediaAmbient { anchors.fill: parent; anchors.margins: 12; playing: true; presented: root.presented }
         ColumnLayout {
@@ -70,7 +70,7 @@ ColumnLayout {
         Layout.fillWidth: true; implicitHeight: timerContent.implicitHeight + 28
         objectName: "activityTimerCard"
         radius: Theme.claudeStyle ? Theme.cardRadius : 22; color: Theme.cardFill
-        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.border
+        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
         GlassMaterial { anchors.fill: parent; radius: parent.radius }
         ColumnLayout {
             id: timerContent
@@ -100,7 +100,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true; implicitHeight: stopwatchRow.implicitHeight + 24
         radius: Theme.claudeStyle ? Theme.cardRadius : 22; color: Theme.cardFill
-        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.border
+        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
         GlassMaterial { anchors.fill: parent; radius: parent.radius }
         RowLayout {
             id: stopwatchRow

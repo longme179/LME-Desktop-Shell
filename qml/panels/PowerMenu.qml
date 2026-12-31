@@ -44,9 +44,9 @@ Item {
             } else root.requestAction(actionName, label);
         }
         background: Rectangle {
-            radius: Theme.smallRadius
-            color: powerButton.hovered ? Theme.surface : Theme.alpha(Theme.surface, 0.55)
-            border.color: powerButton.visualFocus || powerButton.activeFocus ? powerButton.accent : Theme.border
+            radius: Theme.claudeStyle ? Theme.cardRadius : Theme.smallRadius
+            color: Theme.claudeStyle ? (powerButton.hovered ? Theme.buttonHover : Theme.cardFill) : (powerButton.hovered ? Theme.surface : Theme.alpha(Theme.surface, 0.55))
+            border.color: powerButton.visualFocus || powerButton.activeFocus ? powerButton.accent : (Theme.claudeStyle ? Theme.outlineVariant : Theme.border)
             border.width: powerButton.visualFocus || powerButton.activeFocus ? 2 : 1
         }
         contentItem: RowLayout {

@@ -10,8 +10,10 @@ Rectangle {
     readonly property var weather: ShellState.weather
     readonly property var place: weather.location || {}
     implicitHeight: content.implicitHeight + 32
-    radius: 24
-    color: Theme.alpha(Theme.surfaceContainerHigh, 0.78)
+    radius: Theme.claudeStyle ? Theme.cardRadius : 24
+    color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.surfaceContainerHigh, 0.78)
+    border.width: Theme.claudeStyle ? 1 : 0
+    border.color: Theme.outlineVariant
     function number(value, suffix) { return value === null || value === undefined ? "—" : Math.round(value) + (suffix || ""); }
     ColumnLayout {
         id: content
@@ -53,7 +55,10 @@ Rectangle {
                     required property var modelData
                     required property int index
                     Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 67
-                    color: Theme.alpha(Theme.panel, 0.6); radius: 16
+                    color: Theme.claudeStyle ? Theme.surfaceContainer : Theme.alpha(Theme.panel, 0.6)
+                    radius: Theme.claudeStyle ? Theme.smallRadius : 16
+                    border.width: Theme.claudeStyle ? 1 : 0
+                    border.color: Theme.outlineVariant
                     ColumnLayout {
                         anchors.fill: parent; anchors.margins: 9; spacing: 2
                         LabelText { text: day.index === 0 ? "Today" : Qt.locale("en_US").toString(new Date(day.modelData.date + "T12:00:00"), "ddd"); font.pixelSize: Theme.microSize; font.weight: Theme.emphasisWeight; Layout.alignment: Qt.AlignHCenter }

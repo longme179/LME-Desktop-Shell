@@ -8,7 +8,8 @@ Rectangle {
     id: root
     readonly property var recording: ShellState.snapshot.recorder || {active:false}
     readonly property var outputs: Quickshell.screens.map(s=>s.name)
-    implicitHeight: content.implicitHeight+28; radius: 20; color: Theme.cardFill
+    implicitHeight: content.implicitHeight+28; radius: Theme.claudeStyle ? Theme.cardRadius : 20; color: Theme.cardFill
+    border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
     visible: ShellState.preferences.recordingEnabled !== false
     ColumnLayout {
         id: content; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 14; spacing: 10

@@ -12,7 +12,7 @@ Rectangle {
     radius: Theme.cardRadius
     color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
     border.width: Theme.claudeStyle ? 1 : 0
-    border.color: Theme.border
+    border.color: Theme.outlineVariant
     GlassMaterial { anchors.fill: parent; radius: root.radius }
     ColumnLayout {
         id: column
