@@ -3,28 +3,28 @@
 
 const DEFAULT_CLAUDE_THEMES = {
     light: {
-        background: "#faf9f5", panel: "#faf9f5", surface: "#f5f0e8", text: "#141413", muted: "#6c6a64", border: "#e6dfd8",
-        purple: "#cc785c", pink: "#a9583e", cyan: "#2b7a6b", green: "#5db872", yellow: "#d4a017", red: "#c64545", accent: "#cc785c",
-        primaryContainer: "#e8e0d2", secondaryContainer: "#f5f0e8", tertiaryContainer: "#efe9de", surfaceContainer: "#f5f0e8",
-        surfaceContainerHigh: "#efe9de", onPrimary: "#ffffff", buttonFill: "#faf9f5", buttonHover: "#f5f0e8", buttonPressed: "#e8e0d2",
-        buttonSelected: "#cc785c", buttonText: "#141413", iconColor: "#252523", iconHover: "#efe9de", fieldFill: "#faf9f5",
-        fieldText: "#141413", switchTrack: "#cc785c", switchThumb: "#ffffff", sliderTrack: "#e6dfd8", sliderFill: "#cc785c",
-        barFill: "#faf9f5", barBorder: "#e6dfd8", barText: "#141413", barMuted: "#6c6a64", barHover: "#efe9de",
-        workspaceActive: "#141413", workspaceText: "#faf9f5", panelFill: "#faf9f5", cardFill: "#efe9de", controlFill: "#faf9f5",
-        launcherFill: "#faf9f5", islandFill: "#faf9f5", settingsFill: "#faf9f5", notificationFill: "#faf9f5",
-        notificationTitle: "#141413", notificationBody: "#3d3d3a", notificationAccent: "#cc785c", notificationBorder: "#e6dfd8"
+        background: "#faf9f5", panel: "#faf9f5", surface: "#f3f2eb", text: "#141413", muted: "#6e6c66", border: "#e5e2d9",
+        purple: "#c6613f", pink: "#ae5132", cyan: "#2c7a6e", green: "#3f825f", yellow: "#b87d28", red: "#c4433d", accent: "#c6613f",
+        primaryContainer: "#efe7de", secondaryContainer: "#f3f2eb", tertiaryContainer: "#f0eee6", surfaceContainer: "#f3f2eb",
+        surfaceContainerHigh: "#ffffff", onPrimary: "#ffffff", buttonFill: "#ffffff", buttonHover: "#f3f2eb", buttonPressed: "#e9e6dc",
+        buttonSelected: "#c6613f", buttonText: "#141413", iconColor: "#292826", iconHover: "#edeae0", fieldFill: "#ffffff",
+        fieldText: "#141413", switchTrack: "#c6613f", switchThumb: "#ffffff", sliderTrack: "#e5e2d9", sliderFill: "#c6613f",
+        barFill: "#faf9f5", barBorder: "#e5e2d9", barText: "#141413", barMuted: "#6e6c66", barHover: "#edeae0",
+        workspaceActive: "#141413", workspaceText: "#faf9f5", panelFill: "#faf9f5", cardFill: "#ffffff", controlFill: "#faf9f5",
+        launcherFill: "#faf9f5", islandFill: "#faf9f5", settingsFill: "#faf9f5", notificationFill: "#ffffff",
+        notificationTitle: "#141413", notificationBody: "#3d3d3a", notificationAccent: "#c6613f", notificationBorder: "#e5e2d9"
     },
     dark: {
-        background: "#181715", panel: "#181715", surface: "#1f1e1b", text: "#faf9f5", muted: "#a09d96", border: "#36332e",
-        purple: "#cc785c", pink: "#d9896e", cyan: "#5db8a6", green: "#5db872", yellow: "#e8a55a", red: "#d96b6b", accent: "#cc785c",
-        primaryContainer: "#3a352e", secondaryContainer: "#252320", tertiaryContainer: "#252320", surfaceContainer: "#1f1e1b",
-        surfaceContainerHigh: "#252320", onPrimary: "#ffffff", buttonFill: "#252320", buttonHover: "#2e2b27", buttonPressed: "#38342f",
-        buttonSelected: "#cc785c", buttonText: "#faf9f5", iconColor: "#faf9f5", iconHover: "#2e2b27", fieldFill: "#1f1e1b",
-        fieldText: "#faf9f5", switchTrack: "#cc785c", switchThumb: "#faf9f5", sliderTrack: "#36332e", sliderFill: "#cc785c",
-        barFill: "#181715", barBorder: "#36332e", barText: "#faf9f5", barMuted: "#a09d96", barHover: "#252320",
-        workspaceActive: "#faf9f5", workspaceText: "#181715", panelFill: "#181715", cardFill: "#252320", controlFill: "#181715",
-        launcherFill: "#181715", islandFill: "#181715", settingsFill: "#181715", notificationFill: "#1f1e1b",
-        notificationTitle: "#faf9f5", notificationBody: "#a09d96", notificationAccent: "#cc785c", notificationBorder: "#36332e"
+        background: "#141413", panel: "#1d1c1b", surface: "#1d1c1b", text: "#f5f4ef", muted: "#9c9a92", border: "#32312e",
+        purple: "#d97757", pink: "#b55434", cyan: "#66b2a6", green: "#6cb889", yellow: "#e0a458", red: "#e06d66", accent: "#d97757",
+        primaryContainer: "#352c27", secondaryContainer: "#1d1c1b", tertiaryContainer: "#262523", surfaceContainer: "#141413",
+        surfaceContainerHigh: "#262523", onPrimary: "#ffffff", buttonFill: "#30302e", buttonHover: "#383734", buttonPressed: "#42413d",
+        buttonSelected: "#c96442", buttonText: "#f5f4ef", iconColor: "#f5f4ef", iconHover: "#2c2b29", fieldFill: "#30302e",
+        fieldText: "#f5f4ef", switchTrack: "#d97757", switchThumb: "#faf9f5", sliderTrack: "#363532", sliderFill: "#d97757",
+        barFill: "#1d1c1b", barBorder: "#32312e", barText: "#f5f4ef", barMuted: "#9c9a92", barHover: "#2c2b29",
+        workspaceActive: "#f5f4ef", workspaceText: "#141413", panelFill: "#1d1c1b", cardFill: "#262523", controlFill: "#1d1c1b",
+        launcherFill: "#1d1c1b", islandFill: "#1d1c1b", settingsFill: "#1d1c1b", notificationFill: "#262523",
+        notificationTitle: "#f5f4ef", notificationBody: "#c8c5bc", notificationAccent: "#d97757", notificationBorder: "#32312e"
     }
 };
 
