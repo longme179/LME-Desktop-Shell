@@ -376,6 +376,27 @@ class PrefsStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             prefs_store.validate_preference("recordingFolder", "")
 
+    def test_control_layout_accepts_auto_half_full_and_rejects_invalid_size(self):
+        import desktop_features
+
+        base = [dict(item) for item in desktop_features.DEFAULT_CONTROL_LAYOUT]
+        by_id = {item["id"]: item for item in base}
+        for card_id in ("weather", "charging", "media", "resources", "capture"):
+            self.assertEqual(by_id[card_id]["size"], "auto")
+
+        mixed = [dict(item) for item in base]
+        mixed[0]["size"] = "auto"
+        mixed[1]["size"] = "half"
+        mixed[2]["size"] = "full"
+        validated = prefs_store.validate_preference("controlLayout", mixed)
+        self.assertEqual([validated[0]["size"], validated[1]["size"], validated[2]["size"]], ["auto", "half", "full"])
+
+        for bad_size in ("wide", "", None, 123):
+            invalid = [dict(item) for item in base]
+            invalid[0]["size"] = bad_size
+            with self.assertRaises(ValueError):
+                prefs_store.validate_preference("controlLayout", invalid)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -49,7 +49,7 @@ ColumnLayout {
     component CardRow: Rectangle {
         id: row
         required property int index
-        readonly property var entry: root.cards[index] || ({id: "", enabled: false, size: "full"})
+        readonly property var entry: root.cards[index] || ({id: "", enabled: false, size: "auto"})
         Layout.fillWidth: true; implicitHeight: Math.max(62, cardRowLayout.implicitHeight + 16); radius: 16
         color: target.containsDrag ? Theme.primaryContainer : Theme.surfaceContainer
         DropArea {
@@ -74,7 +74,7 @@ ColumnLayout {
             LabelText { text: root.titles[row.entry.id] || row.entry.id; Layout.fillWidth: true; wrapMode: Text.Wrap; font.weight: Theme.emphasisWeight; font.pixelSize: Theme.smallSize }
             IconButton { glyph: "↑"; implicitWidth: 28; implicitHeight: 28; tooltip: "Move earlier"; enabled: root.ready && row.index > 0; onClicked: root.move(row.entry.id, row.index - 1) }
             IconButton { glyph: "↓"; implicitWidth: 28; implicitHeight: 28; tooltip: "Move later"; enabled: root.ready && row.index < root.cards.length - 1; onClicked: root.move(row.entry.id, row.index + 2) }
-            LiquidComboBox { implicitWidth: 96; model: ["Full", "Half"]; boundIndex: row.entry.size === "half" ? 1 : 0; enabled: root.ready; Accessible.name: (root.titles[row.entry.id] || row.entry.id) + " card size"; onActivated: root.patch(row.entry.id, {size: currentIndex ? "half" : "full"}) }
+            LiquidComboBox { implicitWidth: 96; model: ["Auto", "Full", "Half"]; boundIndex: row.entry.size === "full" ? 1 : row.entry.size === "half" ? 2 : 0; enabled: root.ready; Accessible.name: (root.titles[row.entry.id] || row.entry.id) + " card size"; onActivated: root.patch(row.entry.id, {size: ["auto", "full", "half"][currentIndex]}) }
             ExpressiveSwitch {
                 objectName: "controlShow-" + row.entry.id
                 checked: row.entry.enabled === true
@@ -90,7 +90,7 @@ ColumnLayout {
     }
     SettingsCard {
         title: "Control center"
-        description: "Buttons keep independent canvas positions. Arrange them in the popup's Edit layout mode; this page only controls their visibility. Detailed cards retain order and width settings."
+        description: "Buttons keep independent canvas positions. Arrange them in the popup's Edit layout mode; this page only controls their visibility. Detailed cards default to dynamic auto sizing and retain their order and width settings."
         RowLayout {
             Layout.fillWidth: true
             LabelText { text: "Panel width"; Layout.fillWidth: true }
