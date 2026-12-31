@@ -13,6 +13,111 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 if str(REPO_ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+_QML_NON_CODE_RE = re.compile(
+    r"//[^\n]*"
+    r"|/\*[\s\S]*?\*/"
+    r'|"(?:\\.|[^"\\\n])*"'
+    r"|'(?:\\.|[^'\\\n])*'"
+    r"|`(?:\\.|[^`\\])*`"
+    r"|([=(,:!&|?\[{;\n]\s*)(/(?![/*])(?:\\.|\[(?:\\.|[^\]\n])*\]|[^/\\\n])+/[a-z]*)"
+)
+
+
+def _strip_qml_non_code(source: str) -> str:
+    def _blank(match: re.Match) -> str:
+        if match.group(2) is not None:
+            return match.group(1) + re.sub(r"[^\n]", " ", match.group(2))
+        return re.sub(r"[^\n]", " ", match.group(0))
+
+    return _QML_NON_CODE_RE.sub(_blank, source)
+
+
+def _matching_brace(text: str, open_pos: int) -> int:
+    depth = 0
+    for idx in range(open_pos, len(text)):
+        if text[idx] == "{":
+            depth += 1
+        elif text[idx] == "}":
+            depth -= 1
+            if depth == 0:
+                return idx
+    return -1
+
+
+def _find_loader_self_visibility_bindings(source: str, rel: str) -> list[str]:
+    cleaned = _strip_qml_non_code(source)
+    raw_lines = source.splitlines()
+    offenders: list[str] = []
+
+    for m in re.finditer(r"\bLoader\s*\{", cleaned):
+        close_pos = _matching_brace(cleaned, m.end() - 1)
+        if close_pos < 0:
+            raise AssertionError(f"Unbalanced braces in Loader block in {rel}")
+        body_start = m.end()
+        body = cleaned[body_start:close_pos]
+
+        top_chars = list(body)
+        idx = 0
+        while idx < len(body):
+            if body[idx] == "{":
+                end = _matching_brace(body, idx)
+                if end < 0:
+                    break
+                if not re.search(r"(?:^|[;\n])\s*visible\s*:$", body[:idx].rstrip()):
+                    for k in range(idx, end + 1):
+                        if top_chars[k] != "\n":
+                            top_chars[k] = " "
+                idx = end + 1
+            else:
+                idx += 1
+        top = "".join(top_chars)
+
+        id_m = re.search(r"(?:^|[;\n])\s*id\s*:\s*([A-Za-z_][A-Za-z0-9_]*)", top)
+        self_refs = ["this"] + ([id_m.group(1)] if id_m else [])
+        ref_alt = "|".join(re.escape(name) for name in self_refs)
+        self_vis_re = re.compile(
+            rf"(?<![A-Za-z0-9_$.])\b(?:(?:{ref_alt})\s*\??\.\s*)?item"
+            r"(?:\s+as\s+[A-Za-z_][A-Za-z0-9_.]*\s*\)+)?\s*\??\.\s*visible\b"
+        )
+
+        for vm in re.finditer(r"(?:^|[;\n])\s*(visible)\s*:(?!:)", top):
+            rhs_start = vm.end()
+            if top[rhs_start:].lstrip().startswith("{"):
+                blk_open = top.index("{", rhs_start)
+                blk_close = _matching_brace(top, blk_open)
+                rhs = top[blk_open:blk_close + 1] if blk_close >= 0 else top[rhs_start:]
+            else:
+                paren = bracket = 0
+                end = rhs_start
+                while end < len(top):
+                    ch = top[end]
+                    if ch == "(":
+                        paren += 1
+                    elif ch == ")":
+                        paren = max(0, paren - 1)
+                    elif ch == "[":
+                        bracket += 1
+                    elif ch == "]":
+                        bracket = max(0, bracket - 1)
+                    elif paren == 0 and bracket == 0:
+                        if ch == ";":
+                            break
+                        if ch == "\n":
+                            prev_tok = top[rhs_start:end].rstrip()
+                            nxt_tok = top[end + 1:].lstrip()
+                            if not (
+                                prev_tok.endswith(("?", ":", "&&", "||", "+", "-", "*", "/", "(", ","))
+                                or re.match(r"^(?:&&|\|\||\?\?|\?|:)", nxt_tok)
+                            ):
+                                break
+                    end += 1
+                rhs = top[rhs_start:end]
+            if self_vis_re.search(rhs):
+                lineno = cleaned.count("\n", 0, body_start + vm.start(1)) + 1
+                offenders.append(f"{rel}:{lineno}: {raw_lines[lineno - 1].strip()}")
+
+    return offenders
+
 
 class TestEncodedConstraints(unittest.TestCase):
     def test_liquid_glass_snippet_matches_niri_kdl_blur_rules(self):
@@ -262,6 +367,50 @@ class TestEncodedConstraints(unittest.TestCase):
                 if sib not in declared:
                     missing.append(f"{qmldir.relative_to(REPO_ROOT).as_posix()} missing {sib}")
         self.assertEqual(missing, [], "Feature settings sibling components missing from qmldir:\n" + "\n".join(missing))
+
+    def test_loader_visible_never_depends_on_own_item_visible(self):
+        self.assertEqual(
+            _find_loader_self_visibility_bindings(
+                "Loader { id: card; active: true; visible: active && (!item || (item as Item).visible) }",
+                "synthetic.qml",
+            ),
+            ["synthetic.qml:1: Loader { id: card; active: true; visible: active && (!item || (item as Item).visible) }"],
+        )
+        self.assertEqual(
+            len(_find_loader_self_visibility_bindings("Loader {\n    visible: card.item.visible\n    id: card\n}\n", "synthetic.qml")),
+            1,
+        )
+        self.assertEqual(
+            len(_find_loader_self_visibility_bindings("Loader {\n    id: card\n    visible: {\n        return card.item && item.visible;\n    }\n}\n", "synthetic.qml")),
+            1,
+        )
+        self.assertEqual(
+            _find_loader_self_visibility_bindings(
+                'Loader {\n'
+                '    id: card\n'
+                '    // visible: item.visible\n'
+                '    /* visible: card.item.visible */\n'
+                '    property string note: "visible: (item as Item).visible"\n'
+                '    visible: active && (!otherLoader.item || otherLoader.item.visible)\n'
+                '    sourceComponent: Component {\n'
+                '        Item { visible: item.visible; property bool b: card.item.visible }\n'
+                '    }\n'
+                '}\n',
+                "synthetic.qml",
+            ),
+            [],
+        )
+
+        offenders = []
+        for path in sorted((REPO_ROOT / "qml").rglob("*.qml")):
+            rel = path.relative_to(REPO_ROOT).as_posix()
+            offenders.extend(_find_loader_self_visibility_bindings(path.read_text(encoding="utf-8"), rel))
+        self.assertEqual(
+            offenders,
+            [],
+            "Loader.visible must not depend on its own item.visible (self-visibility deadlock on ancestor hide):\n"
+            + "\n".join(offenders),
+        )
 
 
 if __name__ == "__main__":
