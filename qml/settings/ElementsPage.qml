@@ -25,7 +25,7 @@ ColumnLayout {
         if (key === "heading") return "Heading · Control center & section titles";
         if (key === "button") return "Button · Apply changes & search fields";
         if (key === "bar") return "Bar · 1  2  3  ·  76%  ·  23:30";
-        if (key === "mono") return "Mono · 25:00  ·  50%  ·  #9580ff  ·  Mod+Space";
+        if (key === "mono") return "Mono · 25:00  ·  50%  ·  " + String(Theme.accent) + "  ·  Mod+Space";
         return "Body · The quick brown fox · Tiếng Việt có dấu · 0123456789";
     }
     SettingsCard {
