@@ -7,6 +7,9 @@ function buildCommands(ctx, settingsPages) {
     const sys = state.system || {};
     const style = prefs.surfaceStyle || "smoked";
     const claudeDark = prefs.claudeTheme === "dark";
+    const glassActive = style === "glass" || style === "liquid";
+    const glassPrefs = prefs.glass || prefs.liquidGlass || {};
+    const glassLight = glassPrefs.polarity === "light";
     const wifiOn = !!(sys.network && sys.network.enabled);
     const btOn = !!(sys.bluetooth && sys.bluetooth.enabled);
     const dndOn = !!state.dnd;
@@ -38,13 +41,22 @@ function buildCommands(ctx, settingsPages) {
             command: {type: "multiSetting", items: [{key: "surfaceStyle", value: "claude"}, {key: "claudeTheme", value: "light"}]}
         },
         {
-            id: "cmd-style-liquid",
+            id: "cmd-style-glass-dark",
             group: "Appearance",
-            name: "Surface: Liquid Glass",
-            detail: style === "liquid" ? "Appearance · Active" : "Appearance · Translucent optical refraction",
-            keywords: "theme liquid glass blur style surface",
+            name: "Surface: Glass Dark",
+            detail: glassActive && !glassLight ? "Appearance · Active" : "Appearance · Smoked crystal glass with luminous bevels",
+            keywords: "theme dark glass crystal liquid blur style surface",
             shellIcon: "settings",
-            command: {type: "setting", key: "surfaceStyle", value: "liquid"}
+            command: {type: "multiSetting", items: [{key: "surfaceStyle", value: "glass"}, {key: "glass", token: "polarity", value: "dark"}]}
+        },
+        {
+            id: "cmd-style-glass-light",
+            group: "Appearance",
+            name: "Surface: Glass Light",
+            detail: glassActive && glassLight ? "Appearance · Active" : "Appearance · Bright frosted crystal glass with crisp highlights",
+            keywords: "theme light glass crystal frosted blur style surface",
+            shellIcon: "settings",
+            command: {type: "multiSetting", items: [{key: "surfaceStyle", value: "glass"}, {key: "glass", token: "polarity", value: "light"}]}
         },
         {
             id: "cmd-style-smoked",
