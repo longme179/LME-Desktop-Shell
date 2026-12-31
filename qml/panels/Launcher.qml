@@ -191,8 +191,8 @@ Item {
                             : (Theme.claudeStyle ? "transparent" : Theme.alpha(Theme.surfaceContainer, .6))
                         Rectangle {
                             visible: Theme.claudeStyle && resultsList.currentIndex === resultRow.index
-                            anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; anchors.leftMargin: 3
-                            width: 3; height: Math.max(16, parent.height - 20); radius: 1.5
+                            anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; anchors.leftMargin: 4
+                            width: 3; height: Math.max(18, parent.height - 24); radius: 1.5
                             color: Theme.accent
                         }
                         MouseArea {

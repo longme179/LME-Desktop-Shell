@@ -42,10 +42,10 @@ Flickable {
         readonly property bool isPairing: BluetoothState.state.pairing === modelData.path
         Layout.fillWidth: true
         implicitHeight: Math.max(56, btRow.implicitHeight + 20)
-        radius: 14
-        color: isConnected ? Theme.alpha(Theme.green, 0.10) : Theme.surfaceContainerHigh
-        border.width: 1
-        border.color: isConnected ? Theme.alpha(Theme.green, 0.40) : (Theme.claudeStyle ? Theme.outlineVariant : Theme.border)
+        radius: Theme.claudeStyle ? Theme.smallRadius : 14
+        color: isConnected ? Theme.alpha(Theme.green, 0.10) : (Theme.claudeStyle ? Theme.surfaceContainer : Theme.surfaceContainerHigh)
+        border.width: Theme.claudeStyle && !isConnected ? 0 : 1
+        border.color: isConnected ? Theme.alpha(Theme.green, 0.40) : Theme.border
 
         RowLayout {
             id: btRow

@@ -97,7 +97,7 @@ ColumnLayout {
                     elide: Text.ElideRight
                 }
                 LabelText {
-                    text: Theme.headingFamily + " · " + Theme.fontFamily + " · " + Theme.monoFamily + " · 4-tier surfaces · 1-border rule"
+                    text: (Theme.headingFamily === Theme.fontFamily ? Theme.headingFamily : Theme.headingFamily + " · " + Theme.fontFamily) + " · " + Theme.monoFamily + " · 4-tier surfaces · 1-border rule"
                     color: Theme.muted
                     font.pixelSize: Theme.labelSize
                     Layout.fillWidth: true
