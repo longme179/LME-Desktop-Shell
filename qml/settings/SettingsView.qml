@@ -61,7 +61,7 @@ Item {
             Layout.preferredWidth: root.width < 850 ? 204 : 242
             Layout.fillHeight: true
             radius: Theme.cardRadius; color: Theme.claudeStyle ? Theme.surfaceContainer : Theme.alpha(Theme.surfaceContainer, 0.80)
-            border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.border
+            border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.claudeStyle ? Theme.outlineVariant : Theme.border
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: 14; spacing: 18
                 ColumnLayout {
@@ -105,6 +105,8 @@ Item {
                                 required property var modelData
                                 visible: root.results.some(p => p.key === modelData.key)
                                 Layout.fillWidth: true; Layout.preferredHeight: Math.max(48, contentItem.implicitHeight + 14)
+                                flat: Theme.claudeStyle
+                                palette.button: Theme.claudeStyle ? "transparent" : Theme.buttonFill
                                 selectionFill: !Theme.animatedTabs
                                 selectionColor: Theme.primaryContainer
                                 text: modelData.title; selected: root.page === modelData.key

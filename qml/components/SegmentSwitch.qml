@@ -14,7 +14,7 @@ Rectangle {
     implicitWidth: row.implicitWidth + 8
     implicitHeight: pillHeight + 8
     radius: Theme.controlRadius >= 0 ? Theme.controlRadius + 2 : height / 2
-    color: Theme.claudeStyle ? Theme.surfaceContainerHigh : Theme.alpha(Theme.surfaceContainerHigh, 0.5)
+    color: Theme.claudeStyle ? Theme.surfaceContainer : Theme.alpha(Theme.surfaceContainerHigh, 0.5)
     border.width: 1
     border.color: Theme.outlineVariant
 
@@ -45,10 +45,10 @@ Rectangle {
                 background: Rectangle {
                     radius: Theme.controlRadius >= 0 ? Theme.controlRadius : height / 2
                     color: segment.active
-                        ? (Theme.claudeStyle ? Theme.panel : root.accentColor)
+                        ? (Theme.claudeStyle ? (Theme.claudeDark ? Theme.buttonFill : Theme.cardFill) : root.accentColor)
                         : segment.hovered ? Theme.buttonHover : "transparent"
                     border.width: segment.visualFocus ? 2 : (Theme.claudeStyle && segment.active ? 1 : 0)
-                    border.color: segment.visualFocus ? Theme.accent : Theme.border
+                    border.color: segment.visualFocus ? Theme.accent : Theme.outlineVariant
                     Behavior on color { enabled: Theme.animations; ColorMotion {} }
                 }
 

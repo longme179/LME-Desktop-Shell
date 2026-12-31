@@ -7,6 +7,7 @@ TextField {
     implicitHeight: Math.max(48, Theme.buttonSize + 24)
     opacity: enabled ? 1 : 0.4
     leftPadding: 16; rightPadding: 16
+    hoverEnabled: true
     color: Theme.fieldText
     placeholderTextColor: Theme.muted
     selectionColor: Theme.accent
@@ -16,10 +17,10 @@ TextField {
     font.weight: Theme.bodyWeight
     selectByMouse: true
     background: Rectangle {
-        radius: root.activeFocus && Theme.animations && !Theme.calmControls ? 12 : Theme.smallRadius
+        radius: Theme.claudeStyle ? 10 : (root.activeFocus && Theme.animations && !Theme.calmControls ? 12 : Theme.smallRadius)
         color: Theme.fieldFill
         border.width: root.activeFocus ? 2 : 1
-        border.color: root.activeFocus ? Theme.accent : Theme.outlineVariant
+        border.color: root.activeFocus ? Theme.accent : (Theme.claudeStyle && root.hovered ? Theme.alpha(Theme.text, Theme.claudeDark ? 0.16 : 0.18) : Theme.outlineVariant)
         Behavior on radius { MotionAnimation {} }
         Behavior on border.color { ColorMotion {} }
     }

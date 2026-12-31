@@ -62,7 +62,7 @@ ColumnLayout {
     SettingsCard {
         visible: Theme.claudeStyle
         title: "Claude editorial"
-        description: "Warm cream parchment for daytime clarity, or warm charcoal for low-light focus. Both share Anthropic-inspired coral accents and restrained motion."
+        description: "Warm cream parchment for daytime clarity, or warm charcoal for low-light focus. Uses a 4-tier surface ladder, 1-border hairlines, and terracotta clay accents."
         Flow {
             Layout.fillWidth: true
             spacing: 10
@@ -82,7 +82,7 @@ ColumnLayout {
             radius: Theme.cardRadius
             color: Theme.panel
             border.width: 1
-            border.color: Theme.border
+            border.color: Theme.outlineVariant
             ColumnLayout {
                 id: claudePreviewCol
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
@@ -97,20 +97,21 @@ ColumnLayout {
                     elide: Text.ElideRight
                 }
                 LabelText {
-                    text: Theme.headingFamily + " (400) · " + Theme.fontFamily + " · " + Theme.monoFamily
+                    text: (Theme.headingFamily === Theme.fontFamily ? Theme.headingFamily : Theme.headingFamily + " · " + Theme.fontFamily) + " · " + Theme.monoFamily + " · 4-tier surfaces · 1-border rule"
                     color: Theme.muted
                     font.pixelSize: Theme.labelSize
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                 }
-                RowLayout {
+                Flow {
                     Layout.fillWidth: true
-                    spacing: 8
+                    spacing: 10
                     Repeater {
                         model: [
+                            {label: "Rail", swatch: Theme.surfaceContainer},
                             {label: "Canvas", swatch: Theme.panel},
                             {label: "Card", swatch: Theme.cardFill},
-                            {label: "Coral", swatch: Theme.accent},
+                            {label: "Clay", swatch: Theme.accent},
                             {label: "Ink", swatch: Theme.text}
                         ]
                         delegate: RowLayout {
@@ -120,9 +121,61 @@ ColumnLayout {
                             Rectangle {
                                 Layout.preferredWidth: 16; Layout.preferredHeight: 16; radius: 4
                                 color: swatchRow.modelData.swatch
-                                border.width: 1; border.color: Theme.border
+                                border.width: 1; border.color: Theme.outlineVariant
                             }
                             LabelText { text: swatchRow.modelData.label; font.pixelSize: Theme.labelSize; color: Theme.muted }
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Rectangle {
+                        implicitWidth: primaryPreviewLabel.implicitWidth + 20
+                        implicitHeight: Math.max(26, primaryPreviewLabel.implicitHeight + 8)
+                        radius: Theme.smallRadius
+                        color: Theme.buttonSelected
+                        LabelText {
+                            id: primaryPreviewLabel
+                            anchors.centerIn: parent
+                            text: "Primary"
+                            color: Theme.onPrimary
+                            font.family: Theme.buttonFamily
+                            font.pixelSize: Theme.labelSize
+                            font.weight: Theme.buttonWeight
+                        }
+                    }
+                    Rectangle {
+                        implicitWidth: secondaryPreviewLabel.implicitWidth + 20
+                        implicitHeight: Math.max(26, secondaryPreviewLabel.implicitHeight + 8)
+                        radius: Theme.smallRadius
+                        color: Theme.buttonFill
+                        border.width: 1
+                        border.color: Theme.outlineVariant
+                        LabelText {
+                            id: secondaryPreviewLabel
+                            anchors.centerIn: parent
+                            text: "Secondary"
+                            color: Theme.buttonText
+                            font.family: Theme.buttonFamily
+                            font.pixelSize: Theme.labelSize
+                            font.weight: Theme.buttonWeight
+                        }
+                    }
+                    Rectangle {
+                        implicitWidth: 38
+                        implicitHeight: 22
+                        Layout.alignment: Qt.AlignVCenter
+                        radius: height / 2
+                        color: Theme.switchTrack
+                        Rectangle {
+                            width: 16
+                            height: 16
+                            radius: width / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.right: parent.right
+                            anchors.rightMargin: 3
+                            color: Theme.switchThumb
                         }
                     }
                     Item { Layout.fillWidth: true }
@@ -229,13 +282,13 @@ ColumnLayout {
     SettingsCard {
         title: Theme.claudeStyle ? "Warm editorial surfaces" : "Material, through glass"
         description: Theme.claudeStyle
-            ? "Opaque paper surfaces with 1px hairlines, crisp corners and restrained coral accents."
+            ? "4-tier warm opaque surfaces (rail, canvas, card, elevated) with 1-border hairlines and terracotta clay accents."
             : "Expressive shapes and flat tonal surfaces, with smoked glass transparency."
         RowLayout {
             Layout.fillWidth: true; spacing: 12
             Rectangle {
                 Layout.preferredWidth: 64; Layout.preferredHeight: 64; radius: Theme.cardRadius; color: Theme.primaryContainer
-                border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.border
+                border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
                 ShellIcon { anchors.centerIn: parent; width: 28; height: 28; name: "settings"; color: Theme.accent }
             }
             ColumnLayout {
@@ -251,7 +304,7 @@ ColumnLayout {
                 }
                 LabelText {
                     text: Theme.claudeStyle
-                        ? Theme.headingFamily + " editorial serif · " + Theme.monoFamily + " · 1px hairlines"
+                        ? Theme.headingFamily + " editorial serif · " + Theme.monoFamily + " · 4-tier surfaces · 1-border rule"
                         : Theme.fontFamily + " · bold headings · no gradients"
                     color: Theme.muted; Layout.fillWidth: true; wrapMode: Text.Wrap
                 }
@@ -262,7 +315,7 @@ ColumnLayout {
         title: "Accent color"
         enabled: !Theme.claudeStyle
         description: Theme.claudeStyle
-            ? "Claude editorial reserves terracotta coral (#CC785C) for primary actions. Your saved accent returns in Smoked and Liquid glass."
+            ? "Claude editorial reserves terracotta clay (#D97757 dark, #C6613F light) for primary actions. Your saved accent returns in Smoked and Liquid glass."
             : "Your accent flows into selected controls, selection highlights and switch/slider fills in both surface styles. A licensed palette can be loaded from palette.json."
         RowLayout {
             spacing: 12

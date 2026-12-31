@@ -58,7 +58,7 @@ Rectangle {
     transformOrigin: targetItem ? targetItem.transformOrigin : Item.Center
     color: fill; radius: targetItem && targetItem.plate ? targetItem.plate.radius : Math.min(width,height)/2
     border.width: Theme.claudeStyle ? 1 : 0
-    border.color: Theme.border
+    border.color: Theme.outlineVariant
     GlassMaterial {
         anchors.fill: parent; radius: root.radius
         visible: Theme.glassSelection

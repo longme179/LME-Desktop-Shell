@@ -347,7 +347,7 @@ QtObject {
     readonly property color tertiaryContainer: colorFor("tertiaryContainer", mix(panel, cyan, 0.19))
     readonly property color surfaceContainer: colorFor("surfaceContainer", mix(background, surface, 0.66))
     readonly property color surfaceContainerHigh: colorFor("surfaceContainerHigh", mix(panel, surface, 0.74))
-    readonly property color outlineVariant: claudeStyle ? border : alpha(border, 0.52)
+    readonly property color outlineVariant: claudeStyle ? (claudeDark ? alpha("#faf9f5", 0.09) : alpha("#1f1e1d", 0.10)) : alpha(border, 0.52)
     readonly property color onPrimary: colorFor("onPrimary", readableOn(accent))
     readonly property color buttonFill: colorFor("buttonFill", surfaceContainerHigh)
     readonly property color buttonHover: colorFor("buttonHover", mix(buttonFill, text, .08))
@@ -482,7 +482,7 @@ QtObject {
     readonly property int panelTitleSize: headingSize + 5
     readonly property int pageTitleSize: Math.min(48, headingSize + 14)
     readonly property int headingWeight: fontWeightValue("headingFontWeight", claudeStyle ? Font.Normal : Font.Bold)
-    readonly property real headingLetterSpacing: claudeStyle ? -0.4 : 0
+    readonly property real headingLetterSpacing: claudeStyle ? -0.45 : 0
     readonly property bool compact: ShellState.preferences.density === "compact"
     readonly property int cardPadding: compact ? 14 : 20
     readonly property int cardSpacing: compact ? 10 : 16
@@ -598,7 +598,9 @@ QtObject {
     function readableOn(bg, dark, light) {
         const c = Qt.color(bg);
         const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-        return l > 0.45 ? (dark || "#151b23") : (light || "#f2f7fc");
+        const fallbackDark = claudeStyle ? "#141413" : "#151b23";
+        const fallbackLight = claudeStyle ? "#faf9f5" : "#f2f7fc";
+        return l > 0.45 ? (dark || fallbackDark) : (light || fallbackLight);
     }
 
     function rawFontFamilies() {

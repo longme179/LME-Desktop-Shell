@@ -184,9 +184,17 @@ Item {
                     width: resultsList.width; height: Theme.compact ? 62 : 72
                     Rectangle {
                         anchors.top: parent.top; anchors.bottom: parent.bottom
-                        x: 4; width: parent.width - 16; radius: 16
+                        x: 4; width: parent.width - 16
+                        radius: Theme.claudeStyle ? Theme.smallRadius : 16
                         color: resultsList.currentIndex === resultRow.index ? Theme.primaryContainer
-                            : rowMouse.containsMouse ? Theme.alpha(Theme.surfaceContainerHigh, .85) : Theme.alpha(Theme.surfaceContainer, .6)
+                            : rowMouse.containsMouse ? (Theme.claudeStyle ? Theme.buttonHover : Theme.alpha(Theme.surfaceContainerHigh, .85))
+                            : (Theme.claudeStyle ? "transparent" : Theme.alpha(Theme.surfaceContainer, .6))
+                        Rectangle {
+                            visible: Theme.claudeStyle && resultsList.currentIndex === resultRow.index
+                            anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; anchors.leftMargin: 4
+                            width: 3; height: Math.max(18, parent.height - 24); radius: 1.5
+                            color: Theme.accent
+                        }
                         MouseArea {
                             id: rowMouse
                             objectName: "launcherResult-" + resultRow.index

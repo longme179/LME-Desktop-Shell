@@ -16,6 +16,7 @@ Button {
         }
         const base = palette.active.button;
         if (!down && !hovered) return base;
+        if (Theme.claudeStyle && base.a === 0) return down ? Theme.buttonPressed : Theme.buttonHover;
         const custom = !Qt.colorEqual(base, Theme.buttonFill);
         if (down) return custom ? Qt.lighter(base, 1.14) : Theme.buttonPressed;
         return custom ? Qt.lighter(base, 1.08) : Theme.buttonHover;
@@ -57,7 +58,7 @@ Button {
         radius: root.radiusTarget
         color: glassCoverActive ? "transparent" : root.targetFill
         border.width: root.visualFocus ? 2 : (nestedGlassFallback || claudeOutline ? 1 : 0)
-        border.color: root.visualFocus ? Theme.accent : claudeOutline ? Theme.border : Qt.rgba(1, 1, 1, root.hovered || root.down ? 0.24 : 0.14)
+        border.color: root.visualFocus ? Theme.accent : claudeOutline ? (root.hovered || root.down ? Theme.alpha(Theme.text, Theme.claudeDark ? 0.16 : 0.18) : Theme.outlineVariant) : Qt.rgba(1, 1, 1, root.hovered || root.down ? 0.24 : 0.14)
         Behavior on color { enabled: Theme.animations && Theme.animationDuration > 0; ColorMotion {} }
         Behavior on radius { enabled: Theme.animations; MotionAnimation {} }
     }
@@ -84,7 +85,9 @@ Button {
     contentItem: ShellText {
         text: root.text
         textFormat: Text.PlainText
-        color: root.selected && root.selectionFill ? Theme.readableOn(buttonGlass.shaderActive ? buttonGlass.tintColor : root.selectionColor) : root.palette.buttonText
+        color: root.selected && root.selectionFill
+            ? (Theme.claudeStyle && Qt.colorEqual(root.selectionColor, Theme.buttonSelected) ? Theme.onPrimary : Theme.readableOn(buttonGlass.shaderActive ? buttonGlass.tintColor : root.selectionColor))
+            : root.palette.buttonText
         font: root.font
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

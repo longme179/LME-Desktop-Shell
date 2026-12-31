@@ -42,9 +42,9 @@ Flickable {
         readonly property bool isPairing: BluetoothState.state.pairing === modelData.path
         Layout.fillWidth: true
         implicitHeight: Math.max(56, btRow.implicitHeight + 20)
-        radius: 14
-        color: isConnected ? Theme.alpha(Theme.green, 0.10) : Theme.surfaceContainerHigh
-        border.width: 1
+        radius: Theme.claudeStyle ? Theme.smallRadius : 14
+        color: isConnected ? Theme.alpha(Theme.green, 0.10) : (Theme.claudeStyle ? Theme.surfaceContainer : Theme.surfaceContainerHigh)
+        border.width: Theme.claudeStyle && !isConnected ? 0 : 1
         border.color: isConnected ? Theme.alpha(Theme.green, 0.40) : Theme.border
 
         RowLayout {
@@ -125,7 +125,7 @@ Flickable {
             radius: Theme.cardRadius
             color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
             border.width: Theme.claudeStyle ? 1 : 0
-            border.color: Theme.border
+            border.color: Theme.outlineVariant
             ColumnLayout {
                 id: wifiCol
                 anchors.left: parent.left
@@ -148,7 +148,7 @@ Flickable {
                 radius: Theme.cardRadius
                 color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
                 border.width: Theme.claudeStyle ? 1 : 0
-                border.color: Theme.border
+                border.color: Theme.outlineVariant
 
                 ColumnLayout {
                     id: btCol
@@ -284,7 +284,7 @@ Flickable {
                 radius: Theme.cardRadius
                 color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
                 border.width: Theme.claudeStyle ? 1 : 0
-                border.color: Theme.border
+                border.color: Theme.outlineVariant
                 ColumnLayout {
                     id: mirrorCol
                     anchors.left: parent.left

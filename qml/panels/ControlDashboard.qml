@@ -64,10 +64,12 @@ Item {
             radius: Theme.claudeStyle ? Theme.cardRadius : (Theme.springMotion ? tileRadius.value : tile.active ? 24 : 16)
             color: tile.active
                 ? (Theme.liquidGlass ? Theme.alpha(tile.accent, tile.hovered ? .12 : .08)
-                    : Theme.claudeStyle ? (tile.hovered ? Theme.buttonPressed : Theme.primaryContainer)
+                    : Theme.claudeStyle ? Theme.mix(Theme.cardFill, Theme.accent, tile.hovered ? (Theme.claudeDark ? 0.22 : 0.16) : (Theme.claudeDark ? 0.15 : 0.10))
                     : Theme.mix(Theme.panel, tile.accent, tile.hovered ? 0.38 : 0.28))
-                : (Theme.claudeStyle && tile.hovered ? Theme.buttonHover : Theme.surfaceContainerHigh)
-            border.color: tile.visualFocus ? tile.accent : tile.active ? (Theme.claudeStyle ? Theme.accent : Theme.alpha(tile.accent, 0.48)) : Theme.border
+                : (Theme.claudeStyle ? (tile.hovered ? Theme.buttonHover : Theme.cardFill) : Theme.surfaceContainerHigh)
+            border.color: tile.visualFocus ? tile.accent
+                : tile.active ? (Theme.claudeStyle ? Theme.alpha(Theme.accent, Theme.claudeDark ? 0.45 : 0.50) : Theme.alpha(tile.accent, 0.48))
+                : (Theme.claudeStyle ? Theme.outlineVariant : Theme.border)
             border.width: tile.visualFocus ? 2 : 1
             Behavior on radius { enabled: !Theme.springMotion && Theme.animations && !Theme.calmControls; MotionAnimation {} }
             Behavior on color { ColorMotion {} }
@@ -334,7 +336,7 @@ Item {
             radius: Theme.claudeStyle ? Theme.cardRadius : 20
             color: Theme.cardFill
             border.width: Theme.claudeStyle ? 1 : 0
-            border.color: Theme.border
+            border.color: Theme.outlineVariant
             GlassMaterial { anchors.fill: parent; radius: parent.radius }
             ColumnLayout {
                 id: media
@@ -394,7 +396,7 @@ Item {
         Rectangle {
             implicitHeight: resourcesColumn.implicitHeight + 28
             radius: Theme.claudeStyle ? Theme.cardRadius : 20; color: Theme.cardFill
-            border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.border
+            border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
             GlassMaterial { anchors.fill: parent; radius: parent.radius }
             ColumnLayout {
                 id: resourcesColumn

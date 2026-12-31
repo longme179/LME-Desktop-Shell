@@ -26,5 +26,5 @@ GlassPanel {
     bottomRightRadius: Theme.barCornerRadius("bottomRight", height, zone)
     color: root.suppressVisual || Theme.liquidGlass ? "transparent" : Theme.alpha(fill, Theme.panelOpacity)
     border.width: root.suppressVisual || Theme.liquidGlass ? 0 : Theme.claudeStyle ? 1 : zone ? (style.borderWidth === undefined ? 1 : style.borderWidth) : Theme.barBorderWidth
-    border.color: (Theme.liquidGlass || Theme.claudeStyle) ? Theme.barBorder : style.borderColor || Theme.barBorder
+    border.color: Theme.claudeStyle ? Theme.outlineVariant : Theme.liquidGlass ? Theme.barBorder : style.borderColor || Theme.barBorder
 }

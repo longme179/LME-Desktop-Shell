@@ -28,17 +28,17 @@ Slider {
     }
     handle: Rectangle {
         id: thumb
-        readonly property real targetWidth: Theme.claudeStyle ? 14 : (root.pressed ? 4 : 6)
-        readonly property real targetHeight: Theme.claudeStyle ? 14 : (root.hovered && Theme.animations ? 32 : 28)
+        readonly property real targetWidth: Theme.claudeStyle ? (root.hovered || root.pressed ? 16 : 14) : (root.pressed ? 4 : 6)
+        readonly property real targetHeight: Theme.claudeStyle ? (root.hovered || root.pressed ? 16 : 14) : (root.hovered && Theme.animations ? 32 : 28)
         x: root.leftPadding + root.visualPosition * (root.availableWidth - width)
         y: root.topPadding + root.availableHeight / 2 - height / 2
         width: targetWidth
         height: targetHeight
         radius: Theme.claudeStyle ? width / 2 : 3
-        color: Theme.claudeStyle ? Theme.panel : root.palette.highlight
+        color: Theme.claudeStyle ? (Theme.claudeDark ? "#faf9f5" : "#ffffff") : root.palette.highlight
         border.width: Theme.claudeStyle ? 2 : (root.visualFocus ? 2 : 0)
         border.color: Theme.claudeStyle ? root.palette.highlight : Theme.text
-        Behavior on width { enabled: Theme.animations && !Theme.calmControls; MotionAnimation {} }
-        Behavior on height { enabled: Theme.animations && !Theme.calmControls; MotionAnimation {} }
+        Behavior on width { enabled: Theme.animations; MotionAnimation {} }
+        Behavior on height { enabled: Theme.animations; MotionAnimation {} }
     }
 }

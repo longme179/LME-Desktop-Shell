@@ -16,11 +16,11 @@ Rectangle {
     readonly property color accent: channel === "micLevel" ? Theme.pink : channel === "volume" ? Theme.purple : Theme.yellow
     property int desired: -1
     property bool awaiting: false
-    radius: Theme.smallRadius
-    color: Theme.surfaceContainerHigh
+    radius: Theme.claudeStyle ? Theme.cardRadius : Theme.smallRadius
+    color: Theme.claudeStyle ? Theme.cardFill : Theme.surfaceContainerHigh
     GlassMaterial { anchors.fill: parent; radius: parent.radius }
     border.width: slider.visualFocus ? 2 : 1
-    border.color: slider.visualFocus ? accent : Theme.border
+    border.color: slider.visualFocus ? accent : (Theme.claudeStyle ? Theme.outlineVariant : Theme.border)
     implicitHeight: Theme.compact ? 82 : 90
     function flush() {
         delay.stop();

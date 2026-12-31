@@ -51,6 +51,8 @@ const EDITORIAL_SANS_CANDIDATES = [
     "Anthropic Sans",
     "StyreneB",
     "Styrene B",
+    "Geist",
+    "Geist Sans",
     "Inter Variable",
     "Inter",
     "Adwaita Sans",

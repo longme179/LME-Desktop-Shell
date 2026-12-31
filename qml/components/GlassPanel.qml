@@ -27,13 +27,14 @@ Rectangle {
         bottomLeftRadius: root.bottomLeftRadius; bottomRightRadius: root.bottomRightRadius
     }
     Rectangle {
-        visible: !root.suppressVisual && !Theme.liquidGlass && !Theme.claudeStyle && parent.border.width === 0
+        visible: (!root.suppressVisual && !Theme.liquidGlass && !Theme.claudeStyle && parent.border.width === 0) || (!root.suppressVisual && Theme.claudeDark)
         readonly property real leftR: parent.topLeftRadius >= 0 ? parent.topLeftRadius : parent.radius
         readonly property real rightR: parent.topRightRadius >= 0 ? parent.topRightRadius : parent.radius
         anchors.top: parent.top
+        anchors.topMargin: Theme.claudeDark ? 1 : 0
         x: leftR
         width: Math.max(0, parent.width - leftR - rightR)
         height: 1
-        color: Theme.alpha(Theme.text, 0.14)
+        color: Theme.claudeDark ? Theme.alpha("#faf9f5", 0.06) : Theme.alpha(Theme.text, 0.14)
     }
 }
