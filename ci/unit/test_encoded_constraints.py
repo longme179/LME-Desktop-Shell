@@ -120,14 +120,14 @@ def _find_loader_self_visibility_bindings(source: str, rel: str) -> list[str]:
 
 
 class TestEncodedConstraints(unittest.TestCase):
-    def test_liquid_glass_snippet_matches_niri_kdl_blur_rules(self):
-        import liquid_glass
+    def test_glass_material_snippet_matches_niri_kdl_blur_rules(self):
+        import glass_material
 
         kdl = (REPO_ROOT / "config/niri/lme-shell.kdl").read_text(encoding="utf-8")
         marker = "// blur-section:"
         idx = kdl.index(marker)
         kdl_tail = kdl[idx:]
-        snip = liquid_glass.snippet(liquid_glass.DEFAULTS)
+        snip = glass_material.snippet(glass_material.DEFAULTS)
         for required in (
             'match namespace="^lme-(bar|overlay|authentication|desktop|desktop-edit|notifications|osd|undo)$"',
             'match app-id="^lme-shell-settings$"',

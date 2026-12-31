@@ -35,8 +35,8 @@ def _lazy(name: str):
         from display_control import DisplayControl as sym
     elif name == "idle_control":
         import idle_control as sym
-    elif name == "liquid_glass":
-        import liquid_glass as sym
+    elif name == "glass_material":
+        import glass_material as sym
     elif name == "Preferences":
         from prefs_store import Preferences as sym
     elif name == "pwd":
@@ -338,7 +338,7 @@ def dispatch(op: str, payload: dict) -> dict:
 
     if op == "glassBlurApply":
         prefs = _lazy("Preferences")()
-        msg = _lazy("liquid_glass").apply_blur(prefs.path.parent, prefs.values["liquidGlass"])
+        msg = _lazy("glass_material").apply_blur(prefs.path.parent, prefs.values["glass"])
         return {"ok": True, "message": msg}
 
     if op == "suspend":

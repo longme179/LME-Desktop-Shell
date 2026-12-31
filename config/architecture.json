@@ -115,7 +115,7 @@
   "scripts/desktop_features.py",
   "scripts/feature_catalog.py",
   "scripts/settings_transfer.py",
-  "scripts/liquid_glass.py",
+  "scripts/glass_material.py",
   "scripts/managed_command.py",
   "scripts/check_architecture.py",
   "qml/bar/ActionBarButton.qml",

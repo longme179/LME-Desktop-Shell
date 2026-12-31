@@ -159,14 +159,14 @@ class TestLaneASecurity(unittest.TestCase):
                 deploy_niri.plan(cfg, REPO_ROOT, pathlib.Path(tmp) / "lme-shell", "/usr/local/bin/lme-shell", (26, 4))
             managed.unlink()
 
-            # Dangling symlink for liquid-blur.kdl inside shell config dir
+            # Dangling symlink for glass-blur.kdl inside shell config dir
             shell_cfg = pathlib.Path(tmp) / "lme-shell"
             shell_cfg.mkdir()
-            liquid = shell_cfg / "liquid-blur.kdl"
-            os.symlink(pathlib.Path(tmp) / "outside-blur.kdl", liquid)
+            glass_blur = shell_cfg / "glass-blur.kdl"
+            os.symlink(pathlib.Path(tmp) / "outside-blur.kdl", glass_blur)
             with self.assertRaises((ValueError, RuntimeError)):
                 deploy_niri.plan(cfg, REPO_ROOT, shell_cfg, "/usr/local/bin/lme-shell", (26, 4))
-            liquid.unlink()
+            glass_blur.unlink()
 
             # Symlink loop on optional=true include must not crash graph()
             loop_a = niri_dir / "loop_a.kdl"

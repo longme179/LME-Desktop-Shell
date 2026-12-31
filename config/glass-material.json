@@ -1,0 +1,161 @@
+{
+  "controls": {
+    "polarity": {
+      "title": "Appearance",
+      "type": "enum",
+      "default": "dark",
+      "enum": ["dark", "light"]
+    },
+    "tintSource": {
+      "title": "Tint source",
+      "type": "enum",
+      "default": "neutral",
+      "enum": ["neutral", "wallpaper", "custom"]
+    },
+    "tint": {
+      "title": "Custom tint",
+      "type": "color",
+      "default": "#121418"
+    },
+    "preset": {
+      "title": "Material preset",
+      "type": "enum",
+      "default": "crystal",
+      "enum": ["crystal", "frosted", "airy", "custom"]
+    },
+    "opacity": {
+      "title": "Frost opacity",
+      "type": "number",
+      "default": 0.58,
+      "min": 0.1,
+      "max": 0.95,
+      "step": 0.01
+    },
+    "rim": {
+      "title": "Edge specular",
+      "type": "number",
+      "default": 1.0,
+      "min": 0.0,
+      "max": 2.0,
+      "step": 0.05
+    },
+    "bevel": {
+      "title": "Bevel thickness",
+      "type": "number",
+      "default": 1.0,
+      "min": 0.3,
+      "max": 2.5,
+      "step": 0.05
+    },
+    "sheen": {
+      "title": "Surface sheen",
+      "type": "number",
+      "default": 0.35,
+      "min": 0.0,
+      "max": 1.0,
+      "step": 0.05
+    },
+    "grain": {
+      "title": "Frost grain",
+      "type": "number",
+      "default": 0.008,
+      "min": 0.0,
+      "max": 0.05,
+      "step": 0.001
+    },
+    "pointerGlint": {
+      "title": "Pointer hover glint",
+      "type": "boolean",
+      "default": true
+    },
+    "passes": {
+      "title": "Blur passes",
+      "type": "integer",
+      "default": 3,
+      "min": 1,
+      "max": 4,
+      "step": 1,
+      "compositor": true
+    },
+    "offset": {
+      "title": "Blur spread",
+      "type": "number",
+      "default": 3.5,
+      "min": 0.5,
+      "max": 8.0,
+      "step": 0.5,
+      "compositor": true
+    },
+    "saturation": {
+      "title": "Backdrop vibrancy",
+      "type": "number",
+      "default": 1.45,
+      "min": 0.5,
+      "max": 2.0,
+      "step": 0.05,
+      "compositor": true
+    },
+    "noise": {
+      "title": "Backdrop noise",
+      "type": "number",
+      "default": 0.015,
+      "min": 0.0,
+      "max": 0.08,
+      "step": 0.005,
+      "compositor": true
+    },
+    "xray": {
+      "title": "Wallpaper-only blur (X-ray)",
+      "type": "boolean",
+      "default": false,
+      "compositor": true
+    }
+  },
+  "presets": {
+    "crystal": {
+      "label": "Crystal",
+      "description": "Balanced optical frost with crisp dual-lobe specular bevel and lively backdrop vibrancy.",
+      "values": {
+        "opacity": 0.58,
+        "rim": 1.0,
+        "bevel": 1.0,
+        "sheen": 0.35,
+        "grain": 0.008,
+        "passes": 3,
+        "offset": 3.5,
+        "saturation": 1.45,
+        "noise": 0.015
+      }
+    },
+    "frosted": {
+      "label": "Frosted",
+      "description": "Heavier satin diffusion and softer edges for maximum legibility over busy windows.",
+      "values": {
+        "opacity": 0.78,
+        "rim": 0.75,
+        "bevel": 0.75,
+        "sheen": 0.2,
+        "grain": 0.014,
+        "passes": 3,
+        "offset": 5.0,
+        "saturation": 1.25,
+        "noise": 0.025
+      }
+    },
+    "airy": {
+      "label": "Airy",
+      "description": "Translucent spatial glass with higher vibrancy and sculpted rim highlights.",
+      "values": {
+        "opacity": 0.42,
+        "rim": 1.35,
+        "bevel": 1.25,
+        "sheen": 0.48,
+        "grain": 0.005,
+        "passes": 2,
+        "offset": 3.0,
+        "saturation": 1.6,
+        "noise": 0.01
+      }
+    }
+  }
+}
