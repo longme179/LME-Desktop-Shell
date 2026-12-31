@@ -177,7 +177,7 @@ ShellRoot {
         visible: !root.preview
             && !ShellState.authenticationActive
             && overlay.surfaceLive
-            && ShellState.liquidBlurEnabled
+            && ShellState.glassBlurEnabled
         anchors {
             top: true
             bottom: true
@@ -212,7 +212,7 @@ ShellRoot {
             const h = screen ? screen.height : 1080;
             if (!surfaceLive && !activityIsland.warmupActive && !panelLoader.warmupActive)
                 return Qt.rect(0, 0, 1, 1);
-            if (!ShellState.liquidBlurEnabled || GlassState.hasModalFor(overlay))
+            if (!ShellState.glassBlurEnabled || GlassState.hasModalFor(overlay))
                 return Qt.rect(0, 0, w, h);
             const frames = [];
             const liquidPad = Theme.liquidBlend ? Math.ceil(activityIsland.liquidSmoothFactor) : 0;
@@ -324,7 +324,7 @@ ShellRoot {
         WlrLayershell.namespace: "lme-overlay"
         BackgroundEffect.blurRegion: !visible || !surfaceLive
             ? null
-            : (ShellState.liquidBlurEnabled || ShellState.popupBlurEnabled) ? glassPopupBlur : null
+            : (ShellState.glassBlurEnabled || ShellState.popupBlurEnabled) ? glassPopupBlur : null
         Region {
             id: glassPopupBlur
             regions: [islandBlur, panelBlur, ...GlassState.popupsFor(overlay)]
@@ -351,7 +351,7 @@ ShellRoot {
         WlrLayershell.keyboardFocus: ShellState.panelOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         PopupBackdrop {
             z: -2
-            parent: ShellState.liquidBlurEnabled ? liquidScrim.contentItem : overlay.contentItem
+            parent: ShellState.glassBlurEnabled ? liquidScrim.contentItem : overlay.contentItem
             anchors.fill: parent
             shown: ShellState.panelOpen || ShellState.activityOpen
             strength: ShellState.activityOpen

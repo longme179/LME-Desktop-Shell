@@ -40,9 +40,8 @@ ColumnLayout {
             width: 148; padding: 6; popupType: Popup.Item
             closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
             background: Rectangle {
-                color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.panel; radius: Theme.smallRadius
-                border.width: Theme.liquidGlass ? 0 : 1; border.color: Theme.border
-                GlassMaterial { anchors.fill: parent; radius: parent.radius; visible: zoneMenu.visible }
+                color: Theme.glassStyle ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.panel; radius: Theme.smallRadius
+                border.width: 1; border.color: Theme.glassStyle ? Theme.outlineVariant : Theme.border
             }
             contentItem: Loader {
                 active: zoneMenu.visible
@@ -225,7 +224,7 @@ ColumnLayout {
                 Binding { target: cornerRadius; property: "value"; value: Theme.barCornerRadius(cornerRow.modelData, Theme.barHeight, root.styleZone); when: !cornerRadius.pressed; restoreMode: Binding.RestoreNone }
             }
         }
-        LabelText { visible: Theme.paletteLocked; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted; text: (Theme.claudeStyle ? "Claude editorial" : "Liquid glass") + " uses its own fill and outline. Your saved colors and border thickness return in Smoked mode; corners still apply here." }
+        LabelText { visible: Theme.paletteLocked; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted; text: (Theme.claudeStyle ? "Claude editorial" : "Glass") + " uses its own fill and outline. Your saved colors and border thickness return in Smoked mode; corners still apply here." }
         LabelText { text: "Outline · " + Math.round(outline.value) + " px (0 hides the border)"; font.weight: Theme.emphasisWeight }
         LiquidSlider {
             id: outline; objectName: "barBorderWidth"; Layout.fillWidth: true; from: 0; to: 4; stepSize: 1

@@ -84,9 +84,8 @@ In **Wallpaper → Display and transition**, choose **Shared background** or a
 display. Applying a shared image preserves display overrides. **Use shared image**
 removes an override after successfully applying the shared image. Disconnected
 display assignments stay saved and are restored when that display reconnects.
-The Liquid rim sampler uses the image assigned to its window's current display.
 The shell palette remains global; changing a display image does not automatically
-regenerate a palette.
+regenerate a palette or Glass wallpaper tint.
 
 Add selected/shown images under **Wallpaper playlist**, reorder with the arrows
 and enable playback. One playlist targets either the shared background or the
@@ -346,123 +345,84 @@ shortcuts and behavior when upgrading an existing layout.
 
 ## Surface style
 
-Settings → Appearance → Surface style selects `surfaceStyle`: `"smoked"`
-(default) or `"liquid"`. The switch is saved in settings and portable presets
-and backups. It is independent of Material appearance profiles. See
-[GLASS.md](GLASS.md) for the simple glass model, compositor blur setup, and
-troubleshooting.
+Settings → Appearance → **Surface style** selects `surfaceStyle`: `"smoked"`
+(default), `"glass"`, or `"claude"`. The switch is saved in settings, portable
+presets, and backups. It is independent of Material appearance profiles. Legacy
+`"liquid"` values migrate automatically to `"glass"`, and legacy `"liquidGlass"`
+objects migrate automatically to `"glass"` (`edgeWidth` maps to `bevel`, and
+retired `blur`, `blurPreset`, and `appliedBlur` keys are dropped). See
+[GLASS.md](GLASS.md) for the 2-tier Glass architecture, presets, compositor
+blur sync, and troubleshooting.
 
-Liquid uses a neutral glass palette for all color roles, including custom bar
-island fills/borders and notifications. Dracula, Matugen, palette.json,
-element overrides, panel/notification opacity and outline thickness remain
-saved but are temporarily bypassed; their editors are paused. The saved
-accent is the exception: it keeps flowing into selection highlights
-(selected buttons/tabs, switch tracks, slider fills) and the Accent color
-editor stays enabled while Liquid glass is on. Switching back
-reads those same saved values again. There is no backup/restore cycle and no
-bulk preference rewrite. Fonts, sizes, bar placement, module layouts, per-island
-corner geometry, density, features and motion preferences continue to apply.
+**Glass** renders a two-tier optical hierarchy with **Dark** (`polarity: "dark"`,
+default) and **Light** (`polarity: "light"`) polarity plus three tint sources
+(`neutral`, `wallpaper`, `custom`). Outer panels, popups, bar surfaces, dialogs,
+and the moving selection lens use Tier-0 `qml/components/GlassSurface.qml` with
+`qml/components/shaders/glass.frag` (`glass.frag.qsb`). Interior cards, tiles,
+buttons, sliders, and segmented controls use Tier-1 tonal platters with a 1 px
+border and a 1 px inset top sheen (`Theme.glassTopSheen`) instead of nested
+shaders. Dracula, Matugen, `palette.json`, element color overrides, panel
+opacity, and outline thickness remain saved while paused in Glass mode. Your
+saved `accent` keeps flowing into selected buttons and tabs, switch tracks,
+slider fills, and notification accents with luminance-derived readable contrast.
+Switching back to **Smoked** or **Claude** reads those saved values again
+without rewriting preferences. Fonts, sizes, weights, bar placement, module
+layouts, corner geometry, density, features, and motion preferences continue to
+apply in all styles.
 
-Liquid surfaces use translucent cool tints rather than opaque Material plates.
-Active tiles keep a faint status tint and selected tabs retain a translucent
-highlight. The glass shader draws only a translucent tint layer, procedural
-grain, and a geometry-based edge highlight/rim; it does not sample the desktop
-background or wallpaper. Display labels, headings, bar text, button captions and
-menu text turn white in Liquid mode; Smoked restores their original colors.
+The `glass` preference stores `polarity`, `tintSource`, `tint` (`#RRGGBB` or
+`#AARRGGBB`), `preset` (`crystal`, `frosted`, `airy`, or `custom`), optical
+controls (`opacity`, `rim`, `bevel`, `sheen`, `grain`, `pointerGlint`), and
+niri 26.04+ compositor blur controls (`passes`, `offset`, `saturation`,
+`noise`, `xray`). Defaults and bounds live in `config/glass-material.json` and
+are validated by `scripts/glass_material.py`. Field edits merge under the shared
+preferences lock. Presets and backups include `glass`. **Reset glass** restores
+default glass values while preserving other Material preferences.
 
-The independent `liquidGlass` preference stores tint (`#RRGGBB` or alpha-first
-`#AARRGGBB`), panel tint opacity, edge highlight (`rim`), edge width, grain, and
-compositor blur `passes`/`offset`. Their defaults/ranges are in
-`config/liquid-glass.json`; presets and backups include them. Field edits merge
-under the shared preferences lock. Resetting glass preserves other Material
-preferences and does not rewrite an already applied niri snippet. Retired lens
-keys (`blur`, `blurPreset`, `appliedBlur`) are dropped when loading older
-settings so surviving values are preserved. No settings migration is needed.
+Blur comes only from the niri compositor. On niri 26.04+, Glass automatically
+requests local `BackgroundEffect` blur beneath rounded panels, bar islands,
+popups, notifications, OSDs, authentication dialogs, and Settings. Regions
+follow ancestor transforms, resize, and visibility changes without a polling
+timer; closing or hiding a surface releases its region. The surrounding desktop
+stays sharp. The saved `popupBlur` preference controls full-screen blur in
+Smoked mode and remains paused in Glass. Popup dimming and motion remain active;
+bar blur keeps its separate switch.
 
-Blur comes only from the niri compositor. Its protocol exposes a region rather
-than per-window blur strength. The passes/spread controls write
-`$XDG_CONFIG_HOME/lme-shell/liquid-blur.kdl` (with `xray false`) only when
-**Save niri blur snippet** is clicked. Include it after the `lme-shell.kdl` blur section, then
-run `niri validate`; subsequent saves use niri's normal include reload. This
-changes compositor-wide blur. Existing unmarked files and symlinks are not
-replaced. Reset restores the original passes/spread in preferences, but the
-snippet must be saved again to apply them. No niri configuration is edited
-silently.
-Editable fields retain native Qt input rendering, selection and IME behavior,
-with a dark translucent fill behind white input text.
-
-The material adds rounded refraction, dispersion and pointer highlights to
-shared panel, card and button backgrounds; text and input remain separate.
-It composes with the existing popup spring/Jelly-v2 effect. On niri 26.04+,
-Liquid automatically requests local blur beneath rounded panels and popups,
-including authentication, notifications, OSD and Settings. Regions follow
-ancestor transforms, resize and visibility changes without a polling timer;
-closing or hiding a surface releases its region. The surrounding desktop stays
-sharp. The saved `popupBlur` preference controls full-screen blur in Smoked mode
-and remains unchanged in Liquid. Popup dimming and motion remain active; bar
-blur keeps its separate switch.
 During Jelly-v2 motion, the native blur region follows the shader's bent and
 tapered silhouette using inset two-pixel bands. Identical adjoining bands are
 merged and native regions are reused during flight. The mask returns to a single
-rounded region at rest; no frame timer, desktop capture or extra shader is added.
-The clear-interior shader path preserves lighting without unused lens calculations.
-Mask geometry is published after Qt's animation step and before scene-graph
-synchronization, so interrupted springs share the same frame with their blur.
-Glass sampling uses final scene transforms at that point too, instead of
-watching every ancestor property on every button. Neither path adds an idle
-animation driver.
+rounded region at rest. Mask geometry is published after Qt's animation step and
+before scene-graph synchronization so interrupted springs stay aligned with
+their blur region. With native Glass blur, the main popup surface reserves its
+destination and travel envelope rather than the whole output while a separate
+surface handles full-screen dimming and outside clicks.
 
-With native Liquid blur, the main popup surface reserves its destination and
-travel envelope rather than the whole output. Its layout still uses output
-coordinates, while a separate surface handles the full-screen dim layer and
-outside clicks. This reduces niri's intermediate blur texture area without
-lowering blur passes, shader resolution, deformation or motion quality. Smoked
-keeps the full-screen surface and its saved global blur preference.
+Saving any `glass` preference automatically syncs
+`$XDG_CONFIG_HOME/lme-shell/glass-blur.kdl` on niri 26.04+ when the file is
+absent or carries the LME marker. Clicking **Sync niri blur** runs the same
+write explicitly and surfaces version or ownership errors. Existing unmarked
+files and symlinks are never replaced. `./deploy.sh --install` includes
+`glass-blur.kdl` automatically with `optional=true`. For manual niri configs,
+include `config/niri/lme-shell.kdl` after generic `background-effect` rules,
+then include `~/.config/lme-shell/glass-blur.kdl` after it and run
+`niri validate`. Niri defaults to xray blur unless a later rule sets
+`xray false`, and the Settings window rule disables solid focus-ring backing
+inside the transparent window.
 
-Include the updated `config/niri/lme-shell.kdl` blur section **after generic background-effect
-rules**: later matching niri rules take precedence. If you copied its rules manually,
-merge the `notifications`/`osd` namespaces and Settings window rule as well.
-Niri defaults to xray blur if no matching rule explicitly sets `xray false`;
-the Wayland blur protocol cannot override that compositor policy.
-The Settings rule also disables niri's solid focus-ring backing inside the
-transparent window, leaving the frame itself available.
-No package is added. Without compositor support, tint and edge highlights remain
-available, but they do not blur applications. In-window menus use translucent
-plates for separation; compositor blur samples surfaces behind the shell window,
-not widgets drawn within that same window.
-This is a hybrid effect: a bounded wallpaper image supplies the thin refractive
-rim, **not live application refraction**. No desktop screenshots or capture
-permissions are used. The rim uses the saved image rather than capturing a
-wallpaper transition. Floating windows follow niri's reported layout; an unknown
-or ambiguous window falls back to centered sampling. Settings watches geometry
-only in Liquid mode. Layer-shell panels follow their output and margins.
+**Glass selection lens** (`glassSelection`, default `true`) renders a shared
+`GlassSurface.qml` lens inside `StretchIndicator.qml` for the moving Settings
+and Control Center tab indicator. Disable it under **Glass material -> Advanced
+tuning** to restore the flat indicator.
 
-**Refractive selection** (`glassSelection`, default `true`) adds a shared glass
-lens to the moving Settings/Control Center indicator. It keeps the same spring
-edges and adds optical lift while travelling or pressed; foreground text and
-input stay independent. Disable it in Liquid glass material to restore the
-plain indicator. Smoked selection and the animation switches retain their behavior.
+`GlassSurface.qml` unloads its `ShaderEffect` automatically while hidden or
+parked inside `PageHost` or `SlideLoader`. Qt's software renderer falls back to
+a rounded tinted outline. The compiled shader (`glass.frag.qsb`) ships in the
+repository and can be rebuilt with `bash scripts/build-shaders.sh`.
 
-Liquid labels stay white in selected, unselected, hovered and pressed states,
-including close buttons. Background brightness does not recolor text. Switching
-to Smoked restores each control's configured text color.
-
-Buttons with custom backgrounds inherit the same glass material as standard
-buttons. Power actions and dropdown triggers therefore retain the refractive
-rim; color swatches keep their exact colors and intentionally flat hit areas
-stay flat. These are component changes, without new saved preferences.
-
-Each visible GPU window shares one wallpaper texture, decoded at half logical
-resolution, capped at 1280 × 720. There are no per-button capture/poll timers;
-texture sampling is confined to the rim. Hiding/destroying the last consumer or
-switching back releases it and unloads the shaders. Missing images retain the
-transparent tint/highlights. Qt's software renderer uses a rounded outline
-instead of refraction. No new runtime package is required; the compiled shader
-is bundled and can be rebuilt with `bash scripts/build-shaders.sh`.
-
-The renderer is adapted from Serpantinum under AGPL-3.0-or-later; see
-[its notice](../third_party/Serpantinum-NOTICE) for the source revision, local
-changes and license.
+See [THIRD_PARTY.md](../THIRD_PARTY.md) and
+[third_party/Serpantinum-NOTICE](../third_party/Serpantinum-NOTICE) for
+attribution details covering the clean-room Glass renderer and retained
+Serpantinum-derived components.
 
 ## Appearance, displays and desktop libraries
 

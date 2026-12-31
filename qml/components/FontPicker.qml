@@ -59,10 +59,15 @@ ExpressiveField {
             active: menu.visible
             sourceComponent: Rectangle {
                 radius: 20
-                color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.alpha(Theme.panel, Theme.panelOpacity)
-                border.width: Theme.liquidGlass ? 0 : 1
+                color: Theme.glassStyle ? "transparent" : Theme.alpha(Theme.panel, Theme.panelOpacity)
+                border.width: Theme.glassStyle ? 0 : 1
                 border.color: Theme.outlineVariant
-                GlassMaterial { anchors.fill: parent; radius: parent.radius }
+                GlassSurface {
+                    anchors.fill: parent
+                    radius: parent.radius
+                    shadow: 1
+                    frostOpacity: Math.max(0.86, Theme.glass.opacity ?? 0.58)
+                }
             }
         }
         contentItem: Loader {

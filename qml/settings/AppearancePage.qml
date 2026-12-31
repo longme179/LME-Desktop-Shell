@@ -27,12 +27,12 @@ ColumnLayout {
     SettingsCard {
         visible: ShellState.batterySaverActive
         title: "Battery saver is on"
-        description: "Opaque Material surfaces and reduced motion temporarily override your saved appearance. Turn off Battery saver in Behavior to restore Liquid glass, transparency and animations."
+        description: "Opaque Material surfaces and reduced motion temporarily override your saved appearance. Turn off Battery saver in Behavior to restore Glass, transparency and animations."
         LiquidButton { text: "Open Battery saver settings"; onClicked: ShellState.openSettingsPage("behavior") }
     }
     SettingsCard {
         title: "Surface style"
-        description: "Choose how surfaces look and feel. Smoked uses translucent Material palettes, Liquid glass renders frosted refractive optics, and Claude switches to warm matte editorial surfaces with 1px hairlines and serif headings. Switching styles never erases your saved palette, opacity or font overrides."
+        description: "Choose how surfaces look and feel. Smoked uses translucent Material palettes, Glass renders 2-tier frosted optics with dark or light polarity, and Claude switches to warm matte editorial surfaces with 1px hairlines and serif headings. Switching styles never erases your saved palette, opacity or font overrides."
         Flow {
             Layout.fillWidth: true
             spacing: 10
@@ -40,9 +40,12 @@ ColumnLayout {
             SegmentSwitch {
                 id: surfaceStyleSwitch
                 objectName: "surfaceStyle"
-                options: ["Smoked", "Liquid glass", "Claude"]
-                readonly property var styleIds: ["smoked", "liquid", "claude"]
-                currentIndex: Math.max(0, styleIds.indexOf(ShellState.preferences.surfaceStyle || "smoked"))
+                options: ["Smoked", "Glass", "Claude"]
+                readonly property var styleIds: ["smoked", "glass", "claude"]
+                currentIndex: {
+                    const current = ShellState.preferences.surfaceStyle || "smoked";
+                    return Math.max(0, styleIds.indexOf(current === "liquid" ? "glass" : current));
+                }
                 enabled: ShellState.backendReady && !ShellState.pendingActions.setting
                 onActivated: index => {
                     const nextStyle = styleIds[index];
@@ -51,7 +54,7 @@ ColumnLayout {
             }
         }
         LabelText {
-            visible: Theme.liquidGlass; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
+            visible: Theme.glassStyle; Layout.fillWidth: true; wrapMode: Text.Wrap; color: Theme.muted
             text: "Glass blurs only the area beneath each panel or popup on niri 26.04+. Full-screen popup blur and palette controls are paused. Fonts, layout, corners and motion still apply."
         }
         LabelText {
@@ -220,7 +223,7 @@ ColumnLayout {
             }
         }
     }
-    LiquidGlassSettings { presented: root.presented }
+    GlassSettings { presented: root.presented; Layout.fillWidth: true }
     SettingsCard {
         title: "Shell name"
         description: "Your display name in Settings, the bar's empty-window title and shell notifications."
@@ -315,7 +318,7 @@ ColumnLayout {
         title: "Accent color"
         enabled: !Theme.claudeStyle
         description: Theme.claudeStyle
-            ? "Claude editorial reserves terracotta clay (#D97757 dark, #C6613F light) for primary actions. Your saved accent returns in Smoked and Liquid glass."
+            ? "Claude editorial reserves terracotta clay (#D97757 dark, #C6613F light) for primary actions. Your saved accent returns in Smoked and Glass."
             : "Your accent flows into selected controls, selection highlights and switch/slider fills in both surface styles. A licensed palette can be loaded from palette.json."
         RowLayout {
             spacing: 12
@@ -370,7 +373,7 @@ ColumnLayout {
         enabled: !ShellState.batterySaverActive
         PreferenceSwitch {
             title: "Blur behind popups"; preference: "popupBlur"; enabled: !Theme.paletteLocked
-            detail: Theme.liquidGlass ? "Full-screen blur is paused; each glass panel has its own local blur. Your saved preference applies in Smoked mode."
+            detail: Theme.glassStyle ? "Full-screen blur is paused; each glass panel has its own local blur. Your saved preference applies in Smoked mode."
                 : Theme.claudeStyle ? "Paused in Claude editorial mode because paper surfaces are opaque. Your saved preference returns in Smoked mode."
                 : "Full-screen compositor blur for Island and shell panels. Requires niri 26.04+ and the popup-blur config fragment."
         }

@@ -226,7 +226,7 @@ ColumnLayout {
     SettingsCard {
         title: "Color your elements"
         enabled: !Theme.paletteLocked
-        description: Theme.liquidGlass ? "Liquid glass is active. Switch to Smoked in Appearance to edit your saved element colors. Font settings above still apply."
+        description: Theme.glassStyle ? "Glass is active. Switch to Smoked in Appearance to edit your saved element colors. Font settings above still apply."
             : Theme.claudeStyle ? "Claude editorial is active. Switch to Smoked in Appearance to edit your saved element colors. Font settings above still apply."
             : "Change individual UI classes using #RRGGBB or #AARRGGBB (alpha first). Reset returns an element to its inherited palette. Changes apply immediately and save in Appearance profiles."
         PreferenceSwitch { title: "Visual color picker"; detail: "Choose HSV and opacity, with alpha-first hex input"; preference: "colorPicker" }

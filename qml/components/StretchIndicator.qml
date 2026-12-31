@@ -56,13 +56,17 @@ Rectangle {
     }
     Behavior on liftMagnify { enabled: Theme.animations; NumberAnimation { duration: Motion.scaled(200); easing.type: Easing.OutExpo } }
     transformOrigin: targetItem ? targetItem.transformOrigin : Item.Center
-    color: fill; radius: targetItem && targetItem.plate ? targetItem.plate.radius : Math.min(width,height)/2
+    color: Theme.glassSelection ? "transparent" : fill
+    radius: targetItem && targetItem.plate ? targetItem.plate.radius : Math.min(width, height) / 2
     border.width: Theme.claudeStyle ? 1 : 0
     border.color: Theme.outlineVariant
-    GlassMaterial {
-        anchors.fill: parent; radius: root.radius
-        visible: Theme.glassSelection
-        enabled: !!root.targetItem && root.targetItem.enabled
+    GlassSurface {
+        anchors.fill: parent
+        radius: root.radius
+        allowed: Theme.glassSelection && !!root.targetItem && root.targetItem.enabled
+        rimScale: 0.85
+        frostOpacity: Theme.glassLight ? 0.72 : 0.34
+        tintColor: Theme.glassLight ? "#ffffff" : "#dce6f5"
     }
     Behavior on leftEdge { enabled: root.initialized && Theme.animations; NumberAnimation { duration: Motion.scaled(root.vertical ? 200 : root.forward ? 350 : 200); easing.type: Easing.OutExpo } }
     Behavior on rightEdge { enabled: root.initialized && Theme.animations; NumberAnimation { duration: Motion.scaled(root.vertical ? 200 : root.forward ? 200 : 350); easing.type: Easing.OutExpo } }

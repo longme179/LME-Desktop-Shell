@@ -1,15 +1,21 @@
 # Troubleshooting
 
-## Liquid glass blur is missing
+## Glass blur is missing
 
-The shell draws a simple translucent tint, grain, and edge highlight; it does
-not sample the wallpaper. Blur comes only from the niri compositor. On niri
-26.04+, save the blur snippet in **Appearance → Liquid glass material** and
-include `~/.config/lme-shell/liquid-blur.kdl` after the `lme-shell.kdl` blur
-section in your niri config, then run `niri validate`. See [GLASS.md](GLASS.md).
+Glass renders a two-tier optical surface (Tier-0 `GlassSurface.qml` with
+`glass.frag` on outer panels and popups, Tier-1 tonal platters inside panels)
+and does not sample the wallpaper. Blur comes only from the niri compositor. On
+niri 26.04+, changing any blur control under **Appearance → Glass material →
+Advanced tuning** or clicking **Sync niri blur** writes
+`~/.config/lme-shell/glass-blur.kdl` automatically when managed by LME Shell.
+`./deploy.sh --install` includes `glass-blur.kdl` automatically. Manual niri
+configs must include `~/.config/lme-shell/glass-blur.kdl` after the
+`lme-shell.kdl` blur section (replacing any legacy `liquid-blur.kdl` include)
+and pass `niri validate`. See [GLASS.md](GLASS.md).
 
-If the background is too visible through glass, raise **Panel tint opacity**, or
-increase compositor **Blur passes** / **Blur spread** after saving the snippet.
+If the background is too visible through glass, switch to the **Frosted**
+preset, raise **Frost opacity**, increase compositor **Blur passes** or **Blur
+spread**, or enable **Wallpaper-only blur (X-ray)**.
 
 Start with `./scripts/doctor.sh` inside the target niri session, then run
 `quickshell -c lme-shell` from a terminal to read startup errors.
@@ -285,11 +291,13 @@ from newer niri documentation may be unsupported by older installed versions.
 
 ## The glass appearance is subtle
 
-The glass is a translucent tint with grain and an edge highlight. Blur comes
-from the niri compositor (≥ 26.04, snippet applied). Increase **Panel tint
-opacity** for legibility, adjust **Blur passes/spread** for stronger compositor
-blur, and disable animations if you prefer reduced motion or lower GPU work.
-See [GLASS.md](GLASS.md).
+Glass pairs Dark or Light polarity with Tier-0 specular bevel optics (`glass.frag`)
+and Tier-1 interior platters. Blur comes from the niri compositor (`>= 26.04`,
+synced to `~/.config/lme-shell/glass-blur.kdl`). Switch between **Crystal**,
+**Frosted**, and **Airy**, or open **Advanced tuning** to adjust **Frost
+opacity**, **Edge specular**, **Bevel thickness**, **Blur passes**, **Blur
+spread**, and **Backdrop vibrancy**. Disable animations if you prefer reduced
+motion or lower GPU work. See [GLASS.md](GLASS.md).
 
 ## Settings app or typography
 

@@ -91,14 +91,15 @@ QtObject {
     readonly property bool popupBlurEnabled: !demo
         && !batterySaverActive
         && !reducedTransparency
+        && preferences.surfaceStyle !== "glass"
         && preferences.surfaceStyle !== "liquid"
         && preferences.surfaceStyle !== "claude"
         && preferences.popupBlur !== false
         && (root.platform || {}).popupBlurSupported === true
-    readonly property bool liquidBlurEnabled: !demo
+    readonly property bool glassBlurEnabled: !demo
         && !batterySaverActive
         && !reducedTransparency
-        && preferences.surfaceStyle === "liquid"
+        && (preferences.surfaceStyle === "glass" || preferences.surfaceStyle === "liquid")
         && (root.platform || {}).popupBlurSupported === true
     readonly property bool barBlurEnabled: !demo
         && !batterySaverActive

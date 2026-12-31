@@ -36,7 +36,7 @@ Region {
     }
     onGeometryItemsChanged: trackTransforms()
     readonly property rect bounds: {
-        if ((!Theme.liquidGlass && !ShellState.popupBlurEnabled) || !surface || !hostWindow || !hostWindow.visible) return Qt.rect(0, 0, 0, 0);
+        if ((!Theme.glassStyle && !ShellState.popupBlurEnabled) || !surface || !hostWindow || !hostWindow.visible) return Qt.rect(0, 0, 0, 0);
         // Region.item does not watch ancestor transforms; follow the existing springs without a timer.
         let alpha = 1;
         for (const item of geometryItems) {

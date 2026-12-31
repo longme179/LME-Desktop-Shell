@@ -1,6 +1,75 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 .pragma library
 
+const DEFAULT_GLASS_CONTROLS = {
+    polarity: {title: "Appearance", type: "enum", default: "dark", enum: ["dark", "light"]},
+    tintSource: {title: "Tint source", type: "enum", default: "neutral", enum: ["neutral", "wallpaper", "custom"]},
+    tint: {title: "Custom tint", type: "color", default: "#121418"},
+    preset: {title: "Material preset", type: "enum", default: "crystal", enum: ["crystal", "frosted", "airy", "custom"]},
+    opacity: {title: "Frost opacity", type: "number", default: 0.58, min: 0.1, max: 0.95, step: 0.01},
+    rim: {title: "Edge specular", type: "number", default: 1.0, min: 0.0, max: 2.0, step: 0.05},
+    bevel: {title: "Bevel thickness", type: "number", default: 1.0, min: 0.3, max: 2.5, step: 0.05},
+    sheen: {title: "Surface sheen", type: "number", default: 0.35, min: 0.0, max: 1.0, step: 0.05},
+    grain: {title: "Frost grain", type: "number", default: 0.008, min: 0.0, max: 0.05, step: 0.001},
+    pointerGlint: {title: "Pointer hover glint", type: "boolean", default: true},
+    passes: {title: "Blur passes", type: "integer", default: 3, min: 1, max: 4, step: 1, compositor: true},
+    offset: {title: "Blur spread", type: "number", default: 3.5, min: 0.5, max: 8.0, step: 0.5, compositor: true},
+    saturation: {title: "Backdrop vibrancy", type: "number", default: 1.45, min: 0.5, max: 2.0, step: 0.05, compositor: true},
+    noise: {title: "Backdrop noise", type: "number", default: 0.015, min: 0.0, max: 0.08, step: 0.005, compositor: true},
+    xray: {title: "Wallpaper-only blur (X-ray)", type: "boolean", default: false, compositor: true}
+};
+
+const DEFAULT_GLASS_PRESETS = {
+    crystal: {
+        label: "Crystal",
+        description: "Balanced optical frost with crisp dual-lobe specular bevel and lively backdrop vibrancy.",
+        values: {
+            opacity: 0.58,
+            rim: 1.0,
+            bevel: 1.0,
+            sheen: 0.35,
+            grain: 0.008,
+            passes: 3,
+            offset: 3.5,
+            saturation: 1.45,
+            noise: 0.015
+        }
+    },
+    frosted: {
+        label: "Frosted",
+        description: "Heavier satin diffusion and softer edges for maximum legibility over busy windows.",
+        values: {
+            opacity: 0.85,
+            rim: 0.7,
+            bevel: 0.75,
+            sheen: 0.18,
+            grain: 0.016,
+            passes: 3,
+            offset: 5.0,
+            saturation: 1.25,
+            noise: 0.025
+        }
+    },
+    airy: {
+        label: "Airy",
+        description: "Translucent spatial glass with higher vibrancy and sculpted rim highlights.",
+        values: {
+            opacity: 0.38,
+            rim: 1.4,
+            bevel: 1.25,
+            sheen: 0.48,
+            grain: 0.005,
+            passes: 2,
+            offset: 3.0,
+            saturation: 1.6,
+            noise: 0.01
+        }
+    }
+};
+
+const GLASS_NEUTRAL_DARK = "#121418";
+const GLASS_NEUTRAL_LIGHT = "#f2f5fa";
+
 const DEFAULT_CLAUDE_THEMES = {
     light: {
         background: "#faf9f5", panel: "#faf9f5", surface: "#f3f2eb", text: "#141413", muted: "#6e6c66", border: "#e5e2d9",
@@ -136,13 +205,112 @@ function settingsEqual(a, b) {
         );
 }
 
-function mergeGlassDefaults(glassControls, overrides) {
-    const controls = glassControls || {};
-    const defaults = Object.keys(controls).reduce((values, key) => {
-        values[key] = controls[key].default;
+function parseHexRgb(value) {
+    if (typeof value !== "string")
+        return null;
+    const match = /^#(?:[0-9a-fA-F]{2})?([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})$/.exec(value.trim());
+    if (!match)
+        return null;
+    return [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)];
+}
+
+function formatHexRgb(rgb) {
+    const channel = value => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, "0");
+    return "#" + channel(rgb[0]) + channel(rgb[1]) + channel(rgb[2]);
+}
+
+function mergeGlassDefaults(controls, saved) {
+    const unwrapped = controls && typeof controls === "object" && controls.controls && typeof controls.controls === "object" && !("default" in controls.controls)
+        ? controls.controls
+        : controls;
+    const map = unwrapped && typeof unwrapped === "object" && Object.keys(unwrapped).length
+        ? unwrapped
+        : DEFAULT_GLASS_CONTROLS;
+    const result = Object.keys(map).reduce((values, key) => {
+        if (map[key] && typeof map[key] === "object" && "default" in map[key])
+            values[key] = map[key].default;
         return values;
     }, {});
-    return Object.assign(defaults, overrides || {});
+    if (!saved || typeof saved !== "object")
+        return result;
+    const savedKeys = Object.keys(saved);
+    for (let i = 0; i < savedKeys.length; i++) {
+        const key = savedKeys[i];
+        const value = saved[key];
+        if (value === undefined)
+            continue;
+        if (key === "edgeWidth" && !("edgeWidth" in map)) {
+            if (saved.bevel === undefined && typeof value === "number" && Number.isFinite(value) && "bevel" in result) {
+                const spec = map.bevel;
+                const clamped = spec && typeof spec.min === "number" && typeof spec.max === "number"
+                    ? Math.max(spec.min, Math.min(spec.max, value))
+                    : value;
+                result.bevel = clamped;
+            }
+            continue;
+        }
+        result[key] = value;
+    }
+    return result;
+}
+
+function resolveGlassTint(glass, wallpaperPalette) {
+    const g = glass || {};
+    const isLight = g.polarity === "light";
+    const neutral = isLight ? GLASS_NEUTRAL_LIGHT : GLASS_NEUTRAL_DARK;
+    const source = g.tintSource || "neutral";
+    if (source === "custom") {
+        const rgb = parseHexRgb(g.tint);
+        return rgb ? formatHexRgb(rgb) : neutral;
+    }
+    if (source === "wallpaper") {
+        const pal = wallpaperPalette && typeof wallpaperPalette === "object" ? wallpaperPalette : {};
+        const accentRgb = parseHexRgb(pal.accent) || parseHexRgb(pal.panel);
+        if (!accentRgb)
+            return neutral;
+        const baseRgb = parseHexRgb(neutral);
+        const weight = 0.12;
+        return formatHexRgb([
+            baseRgb[0] * (1 - weight) + accentRgb[0] * weight,
+            baseRgb[1] * (1 - weight) + accentRgb[1] * weight,
+            baseRgb[2] * (1 - weight) + accentRgb[2] * weight
+        ]);
+    }
+    return neutral;
+}
+
+function detectGlassPreset(glass, presets) {
+    const g = glass || {};
+    const map = presets && typeof presets === "object" && Object.keys(presets).length
+        ? presets
+        : DEFAULT_GLASS_PRESETS;
+    const ids = Object.keys(map);
+    for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        const entry = map[id];
+        const vals = entry && entry.values;
+        if (!vals || typeof vals !== "object")
+            continue;
+        const keys = Object.keys(vals);
+        let match = keys.length > 0;
+        for (let k = 0; k < keys.length; k++) {
+            const key = keys[k];
+            const expected = vals[key];
+            const actual = g[key];
+            if (typeof expected === "number") {
+                if (typeof actual !== "number" || Math.abs(actual - expected) > 1e-4) {
+                    match = false;
+                    break;
+                }
+            } else if (actual !== expected) {
+                match = false;
+                break;
+            }
+        }
+        if (match)
+            return id;
+    }
+    return "custom";
 }
 
 function fontSizeSpec(catalog, key) {

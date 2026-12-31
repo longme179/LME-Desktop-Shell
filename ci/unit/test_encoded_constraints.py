@@ -120,14 +120,14 @@ def _find_loader_self_visibility_bindings(source: str, rel: str) -> list[str]:
 
 
 class TestEncodedConstraints(unittest.TestCase):
-    def test_liquid_glass_snippet_matches_niri_kdl_blur_rules(self):
-        import liquid_glass
+    def test_glass_material_snippet_matches_niri_kdl_blur_rules(self):
+        import glass_material
 
         kdl = (REPO_ROOT / "config/niri/lme-shell.kdl").read_text(encoding="utf-8")
         marker = "// blur-section:"
         idx = kdl.index(marker)
         kdl_tail = kdl[idx:]
-        snip = liquid_glass.snippet(liquid_glass.DEFAULTS)
+        snip = glass_material.snippet(glass_material.DEFAULTS)
         for required in (
             'match namespace="^lme-(bar|overlay|authentication|desktop|desktop-edit|notifications|osd|undo)$"',
             'match app-id="^lme-shell-settings$"',
@@ -162,7 +162,7 @@ class TestEncodedConstraints(unittest.TestCase):
     def test_shader_std140_ubo_uniforms_match_qml_properties(self):
         pairs = [
             ("qml/components/shaders/liquid-blob.frag", "qml/components/LiquidBlobSurface.qml"),
-            ("qml/components/shaders/liquid-glass.frag", "qml/components/GlassOptics.qml"),
+            ("qml/components/shaders/glass.frag", "qml/components/GlassSurface.qml"),
             ("qml/components/shaders/morph-shape.frag", "qml/components/MorphShape.qml"),
             ("qml/components/shaders/ripple.frag", "qml/components/LiquidFeedback.qml"),
             ("qml/components/shaders/wave-progress.frag", "qml/components/WaveProgress.qml"),
@@ -183,6 +183,14 @@ class TestEncodedConstraints(unittest.TestCase):
                     rf"\bproperty\s+\w+\s+{re.escape(name)}\b",
                     f"Uniform {name!r} from {frag_rel} missing property declaration in {qml_rel}",
                 )
+
+    def test_glass_and_liquid_blob_share_light_direction(self):
+        light_re = re.compile(r"const\s+vec2\s+lightDir\s*=\s*vec2\(([^)]+)\)\s*;")
+        glass_match = light_re.search((REPO_ROOT / "qml/components/shaders/glass.frag").read_text(encoding="utf-8"))
+        blob_match = light_re.search((REPO_ROOT / "qml/components/shaders/liquid-blob.frag").read_text(encoding="utf-8"))
+        self.assertIsNotNone(glass_match)
+        self.assertIsNotNone(blob_match)
+        self.assertEqual(glass_match.group(1), blob_match.group(1))
 
     def test_battery_saver_refuses_corrupt_state_and_flushes_before_hardware_apply(self):
         import battery_saver

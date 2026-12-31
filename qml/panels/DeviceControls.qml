@@ -33,6 +33,17 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar {}
 
+    component TopSheen: Rectangle {
+        required property real inset
+        visible: Theme.glassStyle
+        anchors.top: parent.top
+        anchors.topMargin: 1
+        x: inset
+        width: Math.max(0, parent.width - inset * 2)
+        height: 1
+        color: Theme.glassTopSheen
+    }
+
     component DeviceCard: Rectangle {
         id: btCard
         required property var modelData
@@ -43,9 +54,9 @@ Flickable {
         Layout.fillWidth: true
         implicitHeight: Math.max(56, btRow.implicitHeight + 20)
         radius: Theme.claudeStyle ? Theme.smallRadius : 14
-        color: isConnected ? Theme.alpha(Theme.green, 0.10) : (Theme.claudeStyle ? Theme.surfaceContainer : Theme.surfaceContainerHigh)
+        color: isConnected ? Theme.alpha(Theme.green, 0.10) : ((Theme.claudeStyle || Theme.glassStyle) ? Theme.surfaceContainer : Theme.surfaceContainerHigh)
         border.width: Theme.claudeStyle && !isConnected ? 0 : 1
-        border.color: isConnected ? Theme.alpha(Theme.green, 0.40) : Theme.border
+        border.color: isConnected ? Theme.alpha(Theme.green, 0.40) : (Theme.glassStyle ? Theme.outlineVariant : Theme.border)
 
         RowLayout {
             id: btRow
@@ -118,14 +129,16 @@ Flickable {
         rowSpacing: 14
 
         Rectangle {
+            id: wifiCard
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.alignment: Qt.AlignTop
             implicitHeight: wifiCol.implicitHeight + 28
             radius: Theme.cardRadius
-            color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
-            border.width: Theme.claudeStyle ? 1 : 0
+            color: (Theme.claudeStyle || Theme.glassStyle) ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
+            border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0
             border.color: Theme.outlineVariant
+            TopSheen { inset: wifiCard.radius }
             ColumnLayout {
                 id: wifiCol
                 anchors.left: parent.left
@@ -143,12 +156,14 @@ Flickable {
             spacing: 14
 
             Rectangle {
+                id: bluetoothCard
                 Layout.fillWidth: true
                 implicitHeight: btCol.implicitHeight + 28
                 radius: Theme.cardRadius
-                color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
-                border.width: Theme.claudeStyle ? 1 : 0
+                color: (Theme.claudeStyle || Theme.glassStyle) ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
+                border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0
                 border.color: Theme.outlineVariant
+                TopSheen { inset: bluetoothCard.radius }
 
                 ColumnLayout {
                     id: btCol
@@ -279,12 +294,14 @@ Flickable {
             }
 
             Rectangle {
+                id: mirrorCard
                 Layout.fillWidth: true
                 implicitHeight: mirrorCol.implicitHeight + 28
                 radius: Theme.cardRadius
-                color: Theme.claudeStyle ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
-                border.width: Theme.claudeStyle ? 1 : 0
+                color: (Theme.claudeStyle || Theme.glassStyle) ? Theme.cardFill : Theme.alpha(Theme.cardFill, 0.78)
+                border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0
                 border.color: Theme.outlineVariant
+                TopSheen { inset: mirrorCard.radius }
                 ColumnLayout {
                     id: mirrorCol
                     anchors.left: parent.left

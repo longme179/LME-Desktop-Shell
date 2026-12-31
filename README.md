@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="#three-surface-engines"><img src="https://img.shields.io/badge/Surface_Engines-Claude_2.0_%7C_Liquid_Glass_%7C_Smoked-c96442?style=for-the-badge" alt="3 Surface Engines"></a>
+  <a href="#three-surface-engines"><img src="https://img.shields.io/badge/Surface_Engines-Claude_2.0_%7C_Glass_%7C_Smoked-c96442?style=for-the-badge" alt="3 Surface Engines"></a>
   <img src="https://img.shields.io/badge/Fedora-44-51a2da?style=for-the-badge&logo=fedora&logoColor=white" alt="Fedora 44">
   <img src="https://img.shields.io/badge/niri-26.04%2B-66b2a6?style=for-the-badge" alt="niri 26.04+">
   <img src="https://img.shields.io/badge/Quickshell-0.3.2%2B-b87d28?style=for-the-badge" alt="Quickshell 0.3.2+">
@@ -23,7 +23,7 @@
 <br>
 
 > **One Wayland desktop shell. Three distinct design languages.**
-> Built for **Fedora 44 + niri** with **Quickshell & Qt6/QML**, LME Shell pairs **Claude Editorial 2.0** (4-tier warm surfaces & 1-border hairlines), **Refractive Liquid Glass**, and **Smoked Material** with a modular top bar, animated Activity Island, dynamic masonry Control Center, native Network / Bluetooth / Audio settings (zero external applets required), multi-country VPN split tunneling, a 9-role Typography Scale with 5-role font weights, and a native Wayland lock screen.
+> Built for **Fedora 44 + niri** with **Quickshell & Qt6/QML**, LME Shell pairs **Claude Editorial 2.0** (4-tier warm surfaces and 1 px hairlines), **Glass** (2-tier Dark and Light optical glass with `glass.frag` and niri backdrop blur), and **Smoked Material** with a modular top bar, animated Activity Island, dynamic masonry Control Center, native Network / Bluetooth / Audio settings, multi-country VPN split tunneling, a 9-role Typography Scale with 5-role font weights, and a native Wayland lock screen.
 
 <p align="center">
   <img src="docs/media/pillars-art.svg" alt="LME Shell Four Architectural Pillars" width="100%">
@@ -33,12 +33,12 @@
 
 ## Three Surface Engines
 
-Switch live in **Settings → Appearance** between **Claude Editorial 2.0** (**Warm Charcoal** dark and **Warm Cream** light), **Refractive Liquid Glass**, and **Smoked Material**. Every mode is non-destructive: your saved palette, opacity, glass tuning, and font overrides stay untouched and return the instant you switch back.
+Switch live in **Settings → Appearance** between **Claude Editorial 2.0** (**Warm Charcoal** dark and **Warm Cream** light), **Glass** (Dark and Light polarity with Neutral, Wallpaper, and Custom tints), and **Smoked Material**. Every mode is non-destructive. Your saved palette, opacity, glass tuning, and font overrides stay untouched and return when you switch back.
 
 <p align="center">
-  <img src="docs/media/surface-styles.gif" alt="Live surface style transition across Claude Editorial 2.0 Warm Charcoal, Warm Cream, Refractive Liquid Glass, and Smoked Material" width="940">
+  <img src="docs/media/surface-styles.gif" alt="Live surface style transition across Claude Editorial 2.0 Warm Charcoal, Warm Cream, Glass, and Smoked Material" width="940">
 </p>
-<p align="center"><sub><em>Live Quickshell render cycling across Claude Editorial 2.0 (Warm Charcoal &amp; Warm Cream), Refractive Liquid Glass, and Smoked Material.</em></sub></p>
+<p align="center"><sub><em>Live Quickshell render cycling across Claude Editorial 2.0 (Warm Charcoal &amp; Warm Cream), Glass, and Smoked Material.</em></sub></p>
 
 <table>
   <tr>
@@ -54,15 +54,15 @@ Switch live in **Settings → Appearance** between **Claude Editorial 2.0** (**W
     <td><sub>4-tier warm parchment (<code>#F3F2EB</code> rail / <code>#FAF9F5</code> canvas / <code>#FFFFFF</code> lifted cards), translucent 1 px hairlines, deep warm ink (<code>#141413</code>), terracotta clay CTAs (<code>#C6613F</code>), and borderless sidebar navigation.</sub></td>
   </tr>
   <tr>
-    <th width="50%">Refractive Liquid Glass</th>
+    <th width="50%">Glass</th>
     <th width="50%">Live Desktop · Smoked Material</th>
   </tr>
   <tr>
-    <td><img src="docs/media/showcase-liquid-glass.jpg" alt="Liquid Glass surface style with frosted niri backdrop blur, specular edges and translucent panels over a deep coastal pine backdrop" width="100%"></td>
+    <td><img src="docs/media/showcase-liquid-glass.jpg" alt="Glass surface style with frosted niri backdrop blur, specular bevel edges, and two-tier translucent panels over a deep coastal pine backdrop" width="100%"></td>
     <td><img src="docs/media/desktop.jpg" alt="Real Fedora 44 laptop desktop running LME Shell in Smoked Material mode" width="100%"></td>
   </tr>
   <tr>
-    <td><sub>Qt6 <code>.qsb</code> optical edge shader + native niri 26.04+ scoped <code>BackgroundEffect</code> blur. Clear, Frosted, and Vivid material presets.</sub></td>
+    <td><sub>2-tier Dark and Light optical glass with Qt6 <code>glass.frag</code> specular bevels, niri 26.04+ backdrop blur (<code>saturation</code> and <code>noise</code>), and Crystal, Frosted, and Airy presets.</sub></td>
     <td><sub>Material 3 Expressive pills, 35+ built-in palettes (Everforest, Nord, Gruvbox, Solarized, and more), or dynamic palettes extracted directly from your wallpaper via <code>matugen</code>.</sub></td>
   </tr>
 </table>
@@ -186,10 +186,10 @@ Add the integration fragment to `~/.config/niri/config.kdl` and verify with `nir
 include "~/.config/quickshell/lme-shell/config/niri/lme-shell.kdl"
 ```
 
-When using **Liquid Glass**, save the blur snippet from **Settings → Appearance → Liquid glass material** and include it after `lme-shell.kdl`:
+When using **Glass**, niri 26.04+ blur settings sync automatically to `~/.config/lme-shell/glass-blur.kdl` when managed by LME Shell (`./deploy.sh --install` includes it automatically). For manual configs, include it after `lme-shell.kdl`:
 
 ```kdl
-include "~/.config/lme-shell/liquid-blur.kdl"
+include "~/.config/lme-shell/glass-blur.kdl"
 ```
 
 #### Core requirements ([`requirements-fedora.txt`](requirements-fedora.txt))
@@ -263,13 +263,13 @@ For legacy ZIP installs without Git history, `scripts/shell_update.py` migrates 
 
 ```bash
 ./scripts/doctor.sh                                    # Live session & dependency diagnostics
-./scripts/check.sh                                     # 353+ unit tests + architecture boundary check
+./scripts/check.sh                                     # 364+ unit tests + architecture boundary check
 ./scripts/build-shaders.sh                             # Recompile Qt6 .frag/.vert -> .qsb shaders
 python3 scripts/memory_report.py --label steady        # One-shot PSS/RSS memory inventory
 ```
 
 LME enforces a strict **zero-fake-green CI** contract ([`docs/CI.md`](docs/CI.md)):
-- **353+ behavioral unit &amp; property tests** (`ci/unit/`) + **59/59 mutation score** (`ci/check_mutations.py`)
+- **364+ behavioral unit &amp; property tests** (`ci/unit/`) + **60/60 mutation score** (`ci/check_mutations.py`)
 - **`qmllint --max-warnings 0`** + debt ratchet (`ci/fedora_qmllint.sh`)
 - **Zero architecture cycles** (`scripts/check_architecture.py`) and zero hardcoded `font.pixelSize` or `font.weight` literals in `qml/`
 - **Byte-for-byte read-only deploy dry-run proof** (`ci/test_deploy_dryrun.sh`)
@@ -284,7 +284,7 @@ LME enforces a strict **zero-fake-green CI** contract ([`docs/CI.md`](docs/CI.md
 | --- | --- |
 | [Installation](docs/INSTALL.md) · [Deployment](docs/DEPLOYMENT.md) | Fedora packages, niri setup, journalled deploy &amp; rollback |
 | [Configuration](docs/CONFIGURATION.md) · [Personalization](docs/PERSONALIZATION.md) · [Palettes](docs/PALETTES.md) | Surface styles, profiles, typography scale, colors &amp; palettes |
-| [Liquid Glass](docs/GLASS.md) · [Motion Tokens](docs/MOTION.md) · [Capture &amp; Night Light](docs/CAPTURE_NIGHT_MOTION.md) | Optical shaders, niri blur rules, Fluid SDF physics &amp; Flameshot |
+| [Glass](docs/GLASS.md) · [Motion Tokens](docs/MOTION.md) · [Capture &amp; Night Light](docs/CAPTURE_NIGHT_MOTION.md) | 2-tier optical glass, niri blur sync, Fluid SDF physics &amp; Flameshot |
 | [Audio &amp; Headsets](docs/AUDIO_HEADSET.md) · [Network &amp; VPN](docs/NETWORK_CONNECTIONS.md) · [Authentication](docs/AUTHENTICATION.md) | PipeWire routes, equalizer, multi-country VPN &amp; Polkit agent |
 | [Clipboard &amp; Activity](docs/CLIPBOARD_ACTIVITY.md) · [Notifications](docs/NOTIFICATIONS.md) | History, pins, Cava, lyrics, focus timer &amp; toast styling |
 | [Laptop Features](docs/LAPTOP_FEATURES.md) · [Charging](docs/CHARGING.md) · [Mirroring](docs/MIRRORING.md) | System monitor, idle profiles, Lenovo charging &amp; `wl-mirror` |

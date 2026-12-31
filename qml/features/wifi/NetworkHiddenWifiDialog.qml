@@ -67,11 +67,18 @@ MotionPopup {
     }
 
     background: Rectangle {
+        id: hiddenBg
         radius: Theme.cardRadius
-        color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.panel
-        border.width: Theme.liquidGlass ? 0 : 1
+        color: Theme.glassStyle ? "transparent" : Theme.panel
+        border.width: Theme.glassStyle ? 0 : 1
         border.color: Theme.border
-        GlassMaterial { anchors.fill: parent; radius: parent.radius; visible: root.visible }
+        GlassSurface {
+            anchors.fill: parent
+            radius: hiddenBg.radius
+            visible: root.visible
+            frostOpacity: Math.max(0.88, Theme.glass.opacity ?? 0.58)
+            shadow: 2.0
+        }
     }
 
     contentItem: ColumnLayout {

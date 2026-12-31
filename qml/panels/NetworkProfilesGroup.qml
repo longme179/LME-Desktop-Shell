@@ -22,9 +22,17 @@ ColumnLayout {
             readonly property string selected: root.controller.selected(modelData)
             readonly property var selectedDevice: root.controller.device(selected)
             Layout.fillWidth: true; implicitHeight: content.implicitHeight + 24
-            radius: 16; color: Theme.surface
-            border.width: 1; border.color: Theme.border
-            GlassMaterial { anchors.fill: parent; radius: parent.radius }
+            radius: 16; color: Theme.glassStyle ? Theme.cardFill : Theme.surface
+            border.width: 1; border.color: Theme.glassStyle ? Theme.outlineVariant : Theme.border
+            Rectangle {
+                visible: Theme.glassStyle
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                x: card.radius
+                width: Math.max(0, card.width - card.radius * 2)
+                height: 1
+                color: Theme.glassTopSheen
+            }
             ColumnLayout {
                 id: content; x: 12; y: 12; width: parent.width - 24; spacing: 8
                 RowLayout {

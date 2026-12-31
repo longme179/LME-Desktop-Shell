@@ -44,6 +44,7 @@ ColumnLayout {
     }
 
     Rectangle {
+        id: hwCard
         visible: root.hasControls
         Layout.fillWidth: true
         implicitHeight: hwCol.implicitHeight + 22
@@ -51,7 +52,15 @@ ColumnLayout {
         color: Theme.cardFill
         border.width: 1
         border.color: Theme.outlineVariant
-        GlassMaterial { anchors.fill: parent; radius: parent.radius }
+        Rectangle {
+            visible: Theme.glassStyle
+            anchors.top: parent.top
+            anchors.topMargin: 1
+            x: hwCard.radius
+            width: Math.max(0, hwCard.width - hwCard.radius * 2)
+            height: 1
+            color: Theme.glassTopSheen
+        }
 
         ColumnLayout {
             id: hwCol

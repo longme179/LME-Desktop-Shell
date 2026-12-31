@@ -50,9 +50,16 @@ MotionPopup {
         }
     }
     background: Rectangle {
-        radius: Theme.radius; color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.panel
-        border.width: Theme.liquidGlass ? 0 : 1; border.color: Theme.border
-        GlassMaterial { anchors.fill: parent; radius: parent.radius }
+        id: popupBg
+        radius: Theme.radius; color: Theme.glassStyle ? "transparent" : Theme.panel
+        border.width: Theme.glassStyle ? 0 : 1; border.color: Theme.border
+        GlassSurface {
+            anchors.fill: parent
+            radius: popupBg.radius
+            visible: root.visible
+            frostOpacity: Math.max(0.88, Theme.glass.opacity ?? 0.58)
+            shadow: 2.0
+        }
     }
     contentItem: ColumnLayout {
         objectName: "networkConnectionsBody"
@@ -116,8 +123,15 @@ MotionPopup {
         padding: 24; modal: true; focus: true; closePolicy: Popup.CloseOnEscape
         onClosed: { root.plannedUuid = ""; root.plannedDevice = ""; }
         background: Rectangle {
-            radius: 24; color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.panel; border.width: Theme.liquidGlass ? 0 : 1; border.color: Theme.border
-            GlassMaterial { anchors.fill: parent; radius: parent.radius }
+            id: warningBg
+            radius: 24; color: Theme.glassStyle ? "transparent" : Theme.panel; border.width: Theme.glassStyle ? 0 : 1; border.color: Theme.border
+            GlassSurface {
+                anchors.fill: parent
+                radius: warningBg.radius
+                visible: hotspotWarning.visible
+                frostOpacity: Math.max(0.88, Theme.glass.opacity ?? 0.58)
+                shadow: 2.0
+            }
         }
         contentItem: ColumnLayout {
             spacing: 14

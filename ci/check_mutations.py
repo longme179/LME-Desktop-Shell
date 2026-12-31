@@ -425,6 +425,13 @@ MUTANTS = [
         "test": "ci/unit/test_qml_js_logic.py",
     },
     {
+        "name": "glass_material.allow_symlink_blur_overwrite",
+        "file": "scripts/glass_material.py",
+        "old": "    if path.is_symlink():",
+        "new": "    if False:",
+        "test": "ci/unit/test_glass_material.py",
+    },
+    {
         "name": "ControlCardLayout.js_drop_anti_void_tail_expand",
         "file": "qml/components/ControlCardLayout.js",
         "old": "        if (tallY - shortY <= 48) {",

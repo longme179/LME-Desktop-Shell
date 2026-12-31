@@ -235,7 +235,7 @@ def _search_roots(value: object) -> object:
 
 
 def _resolve_glass(_key: str) -> object:
-    from liquid_glass import DEFAULTS as GLASS_DEFAULTS
+    from glass_material import DEFAULTS as GLASS_DEFAULTS
 
     return GLASS_DEFAULTS
 
@@ -416,8 +416,8 @@ def _validate_display_layout(value: object) -> list[object]:
     return validate_layout(value)
 
 
-def _validate_liquid_glass(value: object) -> object:
-    from liquid_glass import validate as validate_glass
+def _validate_glass(value: object) -> object:
+    from glass_material import validate as validate_glass
 
     return validate_glass(value)
 
@@ -457,7 +457,7 @@ def _validate_feature_fn(value: object, fn_name: str) -> object:
 
 
 _LEGACY_VALIDATORS: dict[str, object] = {
-    "liquidGlass": _validate_liquid_glass,
+    "glass": _validate_glass,
     "launchpadEntries": _validate_launchpad_entries,
     "themeOverrides": lambda v: _validate_theme_overrides(v, fonts=False),
     "fontOverrides": lambda v: _validate_theme_overrides(v, fonts=True),
@@ -544,6 +544,8 @@ def __getattr__(name: str) -> object:
 
 
 def validate_preference(key: str, value: object) -> object:
+    if key == "surfaceStyle" and value == "liquid":
+        return "glass"
     return _preference_schema().validate(key, value)
 
 
@@ -606,6 +608,15 @@ class Preferences:
                 if isinstance(saved, dict):
                     values = _clone_defaults()
                     for key, value in saved.items():
+                        if key == "liquidGlass":
+                            if "glass" not in saved:
+                                try:
+                                    from glass_material import migrate_legacy
+
+                                    values["glass"] = migrate_legacy(value)
+                                except ValueError:
+                                    pass
+                            continue
                         default_val = defaults.get(key)
                         if (
                             key in defaults
@@ -631,7 +642,9 @@ class Preferences:
                     self._unknown = {
                         k: v
                         for k, v in saved.items()
-                        if k not in defaults and k not in RETIRED_PERSISTENCE
+                        if k not in defaults
+                        and k not in RETIRED_PERSISTENCE
+                        and k != "liquidGlass"
                     }
                     self._stamp = stamp
                     self._corrupt = False
@@ -656,7 +669,7 @@ class Preferences:
                 raise ValueError("Invalid setting token")
             if key in ("wallpaperOutputs", "launchpadEntries"):
                 value = {} if value is None else {token: value}
-            elif key == "liquidGlass":
+            elif key == "glass":
                 value = {token: value}
             elif key == "desktopWidgets":
                 from desktop_widgets import widget_patch
@@ -679,9 +692,15 @@ class Preferences:
     ) -> Path | None:
         with self._lock:
             values = dict(values)
+            if token is None and "liquidGlass" in values:
+                legacy_glass = values.pop("liquidGlass")
+                if "glass" not in values:
+                    from glass_material import migrate_legacy
+
+                    values["glass"] = migrate_legacy(legacy_glass)
             for key, value in values.items():
-                if token is not None and key == "liquidGlass":
-                    from liquid_glass import validate as validate_glass
+                if token is not None and key == "glass":
+                    from glass_material import validate as validate_glass
 
                     values[key] = validate_glass(value, partial=True)
                 elif token is not None and key == "desktopWidgets":
@@ -712,6 +731,12 @@ class Preferences:
                         values[key] = merge_widgets(
                             self.values[key], values[key], token
                         )
+                    elif key == "glass":
+                        from glass_material import validate as validate_glass
+
+                        merged = dict(self.values[key])
+                        merged.update(values[key])
+                        values[key] = validate_glass(merged)
                     else:
                         merged = dict(self.values[key])
                         merged.pop(token, None)
@@ -735,6 +760,10 @@ class Preferences:
                         document({**self._unknown, **self.values}, "backup"),
                     )
                 self._write({**self.values, **values})
+                if "glass" in values:
+                    from glass_material import sync_blur_if_managed
+
+                    sync_blur_if_managed(self.path.parent, self.values["glass"])
                 return backup_path
 
     def _write(self, updated: dict[str, object]) -> None:

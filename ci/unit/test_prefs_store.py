@@ -215,8 +215,17 @@ class PrefsStoreTests(unittest.TestCase):
             prefs.set("themeOverrides", "#123456", token=theme_key)
             self.assertEqual(prefs.values["themeOverrides"][theme_key], "#123456")
 
-            prefs.set("liquidGlass", 0.8, token="opacity")
-            self.assertEqual(prefs.values["liquidGlass"]["opacity"], 0.8)
+            prefs.set("glass", 0.8, token="opacity")
+            self.assertEqual(prefs.values["glass"]["opacity"], 0.8)
+            self.assertEqual(prefs.values["glass"]["preset"], "custom")
+
+            prefs.set("glass", "light", token="polarity")
+            prefs.set("glass", True, token="xray")
+            prefs.set("glass", "frosted", token="preset")
+            self.assertEqual(prefs.values["glass"]["preset"], "frosted")
+            self.assertEqual(prefs.values["glass"]["opacity"], 0.85)
+            self.assertEqual(prefs.values["glass"]["polarity"], "light")
+            self.assertTrue(prefs.values["glass"]["xray"])
 
             prefs.set(
                 "desktopWidgets",
@@ -287,11 +296,12 @@ class PrefsStoreTests(unittest.TestCase):
             self.assertEqual(body["preferences"]["barHeight"], 48)
 
             # --key / --value / --token
-            res = self._run_cli("--path", str(settings_path), "--key", "liquidGlass", "--value", "0.75", "--token", "opacity")
+            res = self._run_cli("--path", str(settings_path), "--key", "glass", "--value", "0.75", "--token", "opacity")
             self.assertEqual(res.returncode, 0, msg=res.stderr)
             body = json.loads(res.stdout)
             self.assertTrue(body["ok"])
-            self.assertEqual(body["preferences"]["liquidGlass"]["opacity"], 0.75)
+            self.assertEqual(body["preferences"]["glass"]["opacity"], 0.75)
+            self.assertEqual(body["preferences"]["glass"]["preset"], "custom")
 
             # --key wallpaper rejected
             res = self._run_cli("--path", str(settings_path), "--key", "wallpaper", "--value", '""')
@@ -323,9 +333,10 @@ class PrefsStoreTests(unittest.TestCase):
             )
 
     def test_claude_surface_style_and_theme_validation(self):
-        for style in ("smoked", "liquid", "claude"):
+        for style in ("smoked", "glass", "claude"):
             self.assertEqual(prefs_store.validate_preference("surfaceStyle", style), style)
-        for bad in ("editorial", "glass", "", None, 1):
+        self.assertEqual(prefs_store.validate_preference("surfaceStyle", "liquid"), "glass")
+        for bad in ("editorial", "", None, 1):
             with self.assertRaises(ValueError):
                 prefs_store.validate_preference("surfaceStyle", bad)
 
@@ -337,6 +348,68 @@ class PrefsStoreTests(unittest.TestCase):
                 prefs_store.validate_preference("claudeTheme", bad)
         import settings_schema
         self.assertIn("claudeTheme", settings_schema.portable_keys())
+
+    def test_legacy_liquid_surface_and_liquid_glass_migration_and_blur_sync(self):
+        import glass_material
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            settings_path = pathlib.Path(tmpdir) / "settings.json"
+            settings_path.write_text(
+                json.dumps(
+                    {
+                        "surfaceStyle": "liquid",
+                        "liquidGlass": {
+                            "tint": "#112233",
+                            "opacity": 0.0,
+                            "rim": 1.3,
+                            "edgeWidth": 2.9,
+                            "grain": 0.08,
+                            "passes": 2,
+                            "offset": 4.0,
+                            "blur": True,
+                            "blurPreset": "heavy",
+                            "appliedBlur": True,
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            prefs = prefs_store.Preferences(settings_path)
+            self.assertEqual(prefs.values["surfaceStyle"], "glass")
+            self.assertEqual(prefs.values["glass"]["tint"], "#112233")
+            self.assertEqual(prefs.values["glass"]["opacity"], 0.1)
+            self.assertEqual(prefs.values["glass"]["rim"], 1.3)
+            self.assertEqual(prefs.values["glass"]["bevel"], 2.5)
+            self.assertEqual(prefs.values["glass"]["grain"], 0.05)
+            self.assertEqual(prefs.values["glass"]["passes"], 2)
+            self.assertEqual(prefs.values["glass"]["offset"], 4.0)
+            self.assertEqual(prefs.values["glass"]["preset"], "custom")
+            self.assertNotIn("liquidGlass", prefs._unknown)
+
+            blur_file = pathlib.Path(tmpdir) / "glass-blur.kdl"
+            with mock.patch.object(
+                glass_material, "probe_niri_version", return_value=(26, 4)
+            ):
+                prefs.update({"liquidGlass": {"opacity": 0.66, "edgeWidth": 1.4, "blur": False}})
+            self.assertEqual(prefs.values["glass"]["opacity"], 0.66)
+            self.assertEqual(prefs.values["glass"]["bevel"], 1.4)
+            self.assertTrue(blur_file.is_file())
+            self.assertTrue(
+                blur_file.read_text(encoding="utf-8").startswith(glass_material.MARKER)
+            )
+            persisted = json.loads(settings_path.read_text(encoding="utf-8"))
+            self.assertEqual(persisted["surfaceStyle"], "glass")
+            self.assertNotIn("liquidGlass", persisted)
+
+            blur_file.write_text("// user-owned blur\n", encoding="utf-8")
+            with mock.patch.object(
+                glass_material, "probe_niri_version", return_value=(26, 4)
+            ):
+                prefs.set("glass", "airy", token="preset")
+            self.assertEqual(prefs.values["glass"]["preset"], "airy")
+            self.assertEqual(
+                blur_file.read_text(encoding="utf-8"), "// user-owned blur\n"
+            )
 
     def test_declarative_schema_validators_cover_enums_numbers_strings_lists_and_paths(self):
         self.assertEqual(prefs_store.validate_preference("recordingFps", 60), 60)

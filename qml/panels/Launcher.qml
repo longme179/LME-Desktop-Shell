@@ -70,13 +70,18 @@ Item {
             return true;
         }
         if (cmd.type === "setting") {
-            ShellState.run("setting", {key: cmd.key, value: cmd.value});
+            const payload = {key: cmd.key, value: cmd.value};
+            if (cmd.token !== undefined) payload.token = cmd.token;
+            ShellState.run("setting", payload);
             return false;
         }
         if (cmd.type === "multiSetting") {
             const items = Array.isArray(cmd.items) ? cmd.items : [];
-            for (let i = 0; i < items.length; i++)
-                ShellState.run("setting", {key: items[i].key, value: items[i].value});
+            for (let i = 0; i < items.length; i++) {
+                const payload = {key: items[i].key, value: items[i].value};
+                if (items[i].token !== undefined) payload.token = items[i].token;
+                ShellState.run("setting", payload);
+            }
             return false;
         }
         if (cmd.type === "dnd") {
@@ -187,8 +192,8 @@ Item {
                         x: 4; width: parent.width - 16
                         radius: Theme.claudeStyle ? Theme.smallRadius : 16
                         color: resultsList.currentIndex === resultRow.index ? Theme.primaryContainer
-                            : rowMouse.containsMouse ? (Theme.claudeStyle ? Theme.buttonHover : Theme.alpha(Theme.surfaceContainerHigh, .85))
-                            : (Theme.claudeStyle ? "transparent" : Theme.alpha(Theme.surfaceContainer, .6))
+                            : rowMouse.containsMouse ? ((Theme.claudeStyle || Theme.glassStyle) ? Theme.buttonHover : Theme.alpha(Theme.surfaceContainerHigh, .85))
+                            : ((Theme.claudeStyle || Theme.glassStyle) ? "transparent" : Theme.alpha(Theme.surfaceContainer, .6))
                         Rectangle {
                             visible: Theme.claudeStyle && resultsList.currentIndex === resultRow.index
                             anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; anchors.leftMargin: 4

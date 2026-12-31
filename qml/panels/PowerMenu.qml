@@ -44,10 +44,20 @@ Item {
             } else root.requestAction(actionName, label);
         }
         background: Rectangle {
+            id: powerBg
             radius: Theme.claudeStyle ? Theme.cardRadius : Theme.smallRadius
-            color: Theme.claudeStyle ? (powerButton.hovered ? Theme.buttonHover : Theme.cardFill) : (powerButton.hovered ? Theme.surface : Theme.alpha(Theme.surface, 0.55))
-            border.color: powerButton.visualFocus || powerButton.activeFocus ? powerButton.accent : (Theme.claudeStyle ? Theme.outlineVariant : Theme.border)
+            color: (Theme.claudeStyle || Theme.glassStyle) ? (powerButton.hovered ? Theme.buttonHover : Theme.cardFill) : (powerButton.hovered ? Theme.surface : Theme.alpha(Theme.surface, 0.55))
+            border.color: powerButton.visualFocus || powerButton.activeFocus ? powerButton.accent : ((Theme.claudeStyle || Theme.glassStyle) ? Theme.outlineVariant : Theme.border)
             border.width: powerButton.visualFocus || powerButton.activeFocus ? 2 : 1
+            Rectangle {
+                visible: Theme.glassStyle
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                x: powerBg.radius
+                width: Math.max(0, powerBg.width - powerBg.radius * 2)
+                height: 1
+                color: Theme.glassTopSheen
+            }
         }
         contentItem: RowLayout {
             spacing: 12
@@ -90,11 +100,23 @@ Item {
         }
 
         Rectangle {
+            id: confirmCard
             visible: root.pendingAction.length > 0
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Theme.smallRadius
-            color: Theme.surface
+            color: Theme.glassStyle ? Theme.cardFill : Theme.surface
+            border.width: Theme.glassStyle ? 1 : 0
+            border.color: Theme.outlineVariant
+            Rectangle {
+                visible: Theme.glassStyle
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                x: confirmCard.radius
+                width: Math.max(0, confirmCard.width - confirmCard.radius * 2)
+                height: 1
+                color: Theme.glassTopSheen
+            }
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 18
@@ -114,7 +136,7 @@ Item {
                         text: "Go back"
                         Layout.fillWidth: true
                         onClicked: root.pendingAction = ""
-                        palette.button: Theme.panel
+                        palette.button: Theme.glassStyle ? Theme.buttonFill : Theme.panel
                         palette.buttonText: Theme.text
                     }
                     LiquidButton {

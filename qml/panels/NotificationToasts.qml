@@ -34,7 +34,7 @@ PanelWindow {
     color: "transparent"; exclusionMode: ExclusionMode.Ignore
     WlrLayershell.layer: WlrLayer.Overlay; WlrLayershell.namespace: "lme-notifications"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    BackgroundEffect.blurRegion: visible && (ShellState.liquidBlurEnabled || ShellState.popupBlurEnabled) ? glassBlur : null
+    BackgroundEffect.blurRegion: visible && (ShellState.glassBlurEnabled || ShellState.popupBlurEnabled) ? glassBlur : null
     Region { id: glassBlur; regions: GlassState.popupsFor(root) }
     mask: Region { item: root.accepting && Notifications.popups.length ? toastColumn : null }
     ListModel { id: toastModel }

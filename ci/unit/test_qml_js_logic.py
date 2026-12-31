@@ -1235,57 +1235,40 @@ class TestEqualizerModelJs(unittest.TestCase):
         self.assertIsNone(res["badLine"])
 
 
-class TestGlassNestingJs(unittest.TestCase):
-    MOD = "qml/components/GlassNesting.js"
+class TestThemeLogicGlass(unittest.TestCase):
+    MOD = "qml/theme/ThemeLogic.js"
 
-    def test_nest_level_counts_glass_strata_and_stops_at_boundary(self):
+    def test_glass_defaults_and_presets_match_json_schema(self):
+        schema = json.loads((REPO_ROOT / "config/glass-material.json").read_text(encoding="utf-8"))
+        res = _run_node(
+            self.MOD,
+            "({controls: DEFAULT_GLASS_CONTROLS, presets: DEFAULT_GLASS_PRESETS})",
+        )
+        self.assertEqual(res["controls"], schema["controls"])
+        self.assertEqual(res["presets"], schema["presets"])
+
+    def test_glass_tint_resolution_and_preset_detection(self):
         res = _run_node(
             self.MOD,
             "(() => {"
-            "  const root = {parent: null, children: []};"
-            "  const outerGlass = {isGlassFill: true, allowed: true};"
-            "  const innerGlass = {isGlassFill: true, allowed: true};"
-            "  const disallowed = {isGlassFill: true, allowed: false};"
-            "  const mid = {parent: root, children: [innerGlass, disallowed]};"
-            "  const leaf = {parent: mid, children: []};"
-            "  const carrier = {parent: mid, children: [leaf]};"
-            "  mid.children.push(carrier);"
-            "  root.children.push(outerGlass, mid);"
-            "  return {"
-            "    toNull: nestLevel(leaf, null),"
-            "    toRoot: nestLevel(leaf, root),"
-            "    toMid: nestLevel(leaf, mid)"
-            "  };"
+            "  const merged = mergeGlassDefaults(DEFAULT_GLASS_CONTROLS, {edgeWidth: 1.5, polarity: 'light'});"
+            "  const neutralDark = resolveGlassTint({polarity: 'dark', tintSource: 'neutral'}, {});"
+            "  const neutralLight = resolveGlassTint({polarity: 'light', tintSource: 'neutral'}, {});"
+            "  const wpDark = resolveGlassTint({polarity: 'dark', tintSource: 'wallpaper'}, {accent: '#308060'});"
+            "  const customHex = resolveGlassTint({polarity: 'dark', tintSource: 'custom', tint: '#1a2b3c'}, {});"
+            "  const crystal = detectGlassPreset(mergeGlassDefaults(DEFAULT_GLASS_CONTROLS, {}), DEFAULT_GLASS_PRESETS);"
+            "  const custom = detectGlassPreset(mergeGlassDefaults(DEFAULT_GLASS_CONTROLS, {opacity: 0.71}), DEFAULT_GLASS_PRESETS);"
+            "  return {bevel: merged.bevel, polarity: merged.polarity, neutralDark, neutralLight, wpDark, customHex, crystal, custom};"
             "})()",
         )
-        self.assertEqual(res["toNull"], 2)
-        self.assertEqual(res["toRoot"], 1)
-        self.assertEqual(res["toMid"], 0)
-
-    def test_glass_nesting_find_parking_hosts_js_behavior(self):
-        res = _run_node(
-            self.MOD,
-            "(() => {"
-            "  const win = { children: [] };"
-            "  const slide = { parent: win, isSlideLoader: true, dormant: false };"
-            "  const pageSlot = { parent: slide, isPageHostSlot: true, pageParked: true };"
-            "  const innerSlide = { parent: pageSlot, isSlideLoader: true, dormant: false };"
-            "  const leaf = { parent: innerSlide };"
-            "  const res1 = findParkingHosts(leaf, win);"
-            "  const plainLeaf = { parent: win };"
-            "  const res2 = findParkingHosts(plainLeaf, win);"
-            "  return {"
-            "    foundPage: res1.page === pageSlot,"
-            "    foundSlide: res1.slide === innerSlide,"
-            "    plainPageNull: res2.page === null,"
-            "    plainSlideNull: res2.slide === null"
-            "  };"
-            "})()",
-        )
-        self.assertEqual(
-            res,
-            {"foundPage": True, "foundSlide": True, "plainPageNull": True, "plainSlideNull": True},
-        )
+        self.assertAlmostEqual(res["bevel"], 1.5)
+        self.assertEqual(res["polarity"], "light")
+        self.assertEqual(res["neutralDark"], "#121418")
+        self.assertEqual(res["neutralLight"], "#f2f5fa")
+        self.assertNotEqual(res["wpDark"], "#121418")
+        self.assertEqual(res["customHex"], "#1a2b3c")
+        self.assertEqual(res["crystal"], "crystal")
+        self.assertEqual(res["custom"], "custom")
 
 
 class TestJellyGeometryJs(unittest.TestCase):

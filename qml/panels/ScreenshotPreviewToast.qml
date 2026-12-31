@@ -37,7 +37,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "lme-notifications"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-    BackgroundEffect.blurRegion: visible && (ShellState.liquidBlurEnabled || ShellState.popupBlurEnabled)
+    BackgroundEffect.blurRegion: visible && (ShellState.glassBlurEnabled || ShellState.popupBlurEnabled)
         ? glassBlur
         : null
     SurfaceBlurRegion {

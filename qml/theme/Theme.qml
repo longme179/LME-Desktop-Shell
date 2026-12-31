@@ -27,14 +27,17 @@ QtObject {
 
     readonly property bool batterySaver: ShellState.batterySaverActive
     readonly property bool reducedTransparency: ShellState.preferences.reducedTransparency === true
-    readonly property bool liquidGlass: !batterySaver
+    readonly property bool glassStyle: !batterySaver
         && !reducedTransparency
-        && ShellState.preferences.surfaceStyle === "liquid"
+        && (ShellState.preferences.surfaceStyle === "glass" || ShellState.preferences.surfaceStyle === "liquid")
+    readonly property bool glassDark: glassStyle && glass.polarity !== "light"
+    readonly property bool glassLight: glassStyle && glass.polarity === "light"
+    readonly property bool glassPointerGlint: glassStyle && glass.pointerGlint !== false
     readonly property bool claudeStyle: ShellState.preferences.surfaceStyle === "claude"
     readonly property bool claudeDark: claudeStyle && ShellState.preferences.claudeTheme === "dark"
     readonly property bool calmControls: claudeStyle
-    readonly property bool paletteLocked: liquidGlass || claudeStyle
-    readonly property bool glassSelection: liquidGlass && ShellState.preferences.glassSelection !== false
+    readonly property bool paletteLocked: glassStyle || claudeStyle
+    readonly property bool glassSelection: glassStyle && ShellState.preferences.glassSelection !== false
     property var claudeThemes: ThemeLogic.DEFAULT_CLAUDE_THEMES
     readonly property var claudeColors: claudeDark ? claudeThemes.dark : claudeThemes.light
     property FileView claudeThemeFile: FileView {
@@ -61,15 +64,21 @@ QtObject {
             settled = true;
         }
     }
-    property var glassControls: ({})
+    property var glassControls: ThemeLogic.DEFAULT_GLASS_CONTROLS
+    property var glassPresets: ThemeLogic.DEFAULT_GLASS_PRESETS
     readonly property var glass: NativeCache.stable(
         "theme.glass",
-        ThemeLogic.mergeGlassDefaults(glassControls, ShellState.preferences.liquidGlass)
+        ThemeLogic.mergeGlassDefaults(
+            glassControls,
+            ShellState.preferences.glass !== undefined
+                ? ShellState.preferences.glass
+                : ShellState.preferences.liquidGlass
+        )
     )
     property FileView glassFile: FileView {
         id: glassConfig
         property bool settled: false
-        path: Quickshell.shellPath("config/liquid-glass.json")
+        path: Quickshell.shellPath("config/glass-material.json")
         onLoaded: {
             try {
                 const data = JSON.parse(text());
@@ -77,74 +86,137 @@ QtObject {
                     !data
                     || typeof data !== "object"
                     || Array.isArray(data)
-                    || Object.values(data).some(value => !value || typeof value !== "object" || !("default" in value))
+                    || !data.controls
+                    || typeof data.controls !== "object"
+                    || Array.isArray(data.controls)
+                    || Object.values(data.controls).some(value => !value || typeof value !== "object" || !("default" in value))
+                    || !data.presets
+                    || typeof data.presets !== "object"
+                    || Array.isArray(data.presets)
+                    || Object.values(data.presets).some(value => !value || typeof value !== "object" || !value.values || typeof value.values !== "object")
                 ) {
-                    throw new Error("expected named controls with defaults");
+                    throw new Error("expected controls and presets objects");
                 }
-                root.glassControls = data;
+                root.glassControls = data.controls;
+                root.glassPresets = data.presets;
             } catch (error) {
-                root.themeProblem("Glass controls could not be loaded", error);
+                root.themeProblem("Glass material config could not be loaded", error);
             }
             settled = true;
         }
         onLoadFailed: {
-            root.themeProblem("Glass controls could not be read");
+            root.themeProblem("Glass material config could not be read");
             settled = true;
         }
     }
-    readonly property color glassBase: glass.tint || "#f0081420"
-    readonly property color glassInk: readableOn(glassBase, "#151b23", "#ffffff")
-    readonly property color glassMutedInk: readableOn(glassBase, "#3c4654", "#e5ebf5")
-    readonly property var glassColors: ({
-        background: "#151b23",
-        panel: glassBase,
-        surface: "#0cffffff",
+    readonly property color glassTint: ThemeLogic.resolveGlassTint(
+        glass,
+        ShellState.preferences.wallpaperPalette || ({})
+    )
+    readonly property color glassBase: glassTint
+    readonly property color glassInk: glassLight ? "#101722" : "#f5f7fa"
+    readonly property color glassMutedInk: glassLight ? "#475569" : "#c5cedb"
+    readonly property color glassTopSheen: glassLight ? "#c0ffffff" : "#26ffffff"
+    readonly property var glassColors: glassLight ? ({
+        background: "#e9eef5",
+        panel: glassTint,
+        surface: "#84ffffff",
         text: glassInk,
         muted: glassMutedInk,
-        border: "#66ffffff",
-        purple: "#c9d6e7",
-        pink: "#dbd3df",
-        cyan: "#c9e1e7",
-        green: "#8ed7ae",
-        yellow: "#eed295",
-        red: "#f4a0a0",
-        primaryContainer: "#20ffffff",
-        secondaryContainer: "#08ffffff",
-        tertiaryContainer: "#08ffffff",
-        surfaceContainer: "#0cffffff",
-        surfaceContainerHigh: "#0cffffff",
+        border: "#260f1722",
+        purple: "#4b5e7a",
+        pink: "#825878",
+        cyan: "#1b747e",
+        green: "#1f7a4c",
+        yellow: "#9a6715",
+        red: "#c43e3e",
+        primaryContainer: "#180f1722",
+        secondaryContainer: "#0c0f1722",
+        tertiaryContainer: "#0c0f1722",
+        surfaceContainer: "#100f1722",
+        surfaceContainerHigh: "#96ffffff",
         onPrimary: readableOn(glassAccent),
-        buttonFill: "#10ffffff",
-        buttonHover: "#20ffffff",
-        buttonPressed: "#30ffffff",
+        buttonFill: "#a8ffffff",
+        buttonHover: "#d4ffffff",
+        buttonPressed: "#ecffffff",
         buttonSelected: glassAccent,
         buttonText: glassInk,
         iconColor: glassInk,
-        iconHover: "#33ffffff",
-        fieldFill: readableOn(glassBase, "#52ffffff", "#52101c28"),
+        iconHover: "#140f1722",
+        fieldFill: "#b8ffffff",
         fieldText: glassInk,
         switchTrack: glassAccent,
-        switchThumb: readableOn(glassAccent, "#273442", "#eef4fb"),
-        sliderTrack: "#18ffffff",
+        switchThumb: readableOn(glassAccent, "#101722", "#f5f7fa"),
+        sliderTrack: "#1e0f1722",
         sliderFill: glassAccent,
-        barFill: glassBase,
-        barBorder: "#55ffffff",
+        barFill: glassTint,
+        barBorder: "#220f1722",
         barText: glassInk,
         barMuted: glassMutedInk,
-        barHover: "#18ffffff",
-        workspaceActive: "#28ffffff",
+        barHover: "#140f1722",
+        workspaceActive: "#c8ffffff",
         workspaceText: glassInk,
-        panelFill: glassBase,
-        cardFill: "#0cffffff",
-        controlFill: glassBase,
-        launcherFill: glassBase,
-        islandFill: glassBase,
-        settingsFill: glassBase,
-        notificationFill: glassBase,
+        panelFill: glassTint,
+        cardFill: "#90ffffff",
+        controlFill: glassTint,
+        launcherFill: glassTint,
+        islandFill: glassTint,
+        settingsFill: glassTint,
+        notificationFill: glassTint,
         notificationTitle: glassInk,
         notificationBody: glassMutedInk,
         notificationAccent: glassAccent,
-        notificationBorder: "#55ffffff"
+        notificationBorder: "#240f1722"
+    }) : ({
+        background: "#0d1015",
+        panel: glassTint,
+        surface: "#12ffffff",
+        text: glassInk,
+        muted: glassMutedInk,
+        border: "#30ffffff",
+        purple: "#b8c7e0",
+        pink: "#d8c4d8",
+        cyan: "#76d1d8",
+        green: "#6fd19c",
+        yellow: "#edc97a",
+        red: "#f08a8a",
+        primaryContainer: "#24ffffff",
+        secondaryContainer: "#10ffffff",
+        tertiaryContainer: "#10ffffff",
+        surfaceContainer: "#44000000",
+        surfaceContainerHigh: "#14ffffff",
+        onPrimary: readableOn(glassAccent),
+        buttonFill: "#18ffffff",
+        buttonHover: "#28ffffff",
+        buttonPressed: "#38ffffff",
+        buttonSelected: glassAccent,
+        buttonText: glassInk,
+        iconColor: glassInk,
+        iconHover: "#28ffffff",
+        fieldFill: "#42000000",
+        fieldText: glassInk,
+        switchTrack: glassAccent,
+        switchThumb: readableOn(glassAccent, "#101722", "#f5f7fa"),
+        sliderTrack: "#22ffffff",
+        sliderFill: glassAccent,
+        barFill: glassTint,
+        barBorder: "#28ffffff",
+        barText: glassInk,
+        barMuted: glassMutedInk,
+        barHover: "#20ffffff",
+        workspaceActive: "#2effffff",
+        workspaceText: glassInk,
+        panelFill: glassTint,
+        cardFill: "#13ffffff",
+        controlFill: glassTint,
+        launcherFill: glassTint,
+        islandFill: glassTint,
+        settingsFill: glassTint,
+        notificationFill: glassTint,
+        notificationTitle: glassInk,
+        notificationBody: glassMutedInk,
+        notificationAccent: glassAccent,
+        notificationBorder: "#2cffffff"
     })
     property var custom: ({})
     readonly property var overrides: NativeCache.stable("theme.overrides", ShellState.preferences.themeOverrides || ({}))
@@ -211,7 +283,7 @@ QtObject {
     }
 
     function colorFor(key, fallback) {
-        const value = liquidGlass
+        const value = glassStyle
             ? glassColors[key] || fallback
             : claudeStyle
                 ? claudeColors[key] || fallback
@@ -340,14 +412,18 @@ QtObject {
     readonly property color yellow: colorFor("yellow", custom.yellow || "#ffff80")
     readonly property color red: colorFor("red", custom.red || "#ff9580")
     readonly property color border: colorFor("border", custom.border || "#605975")
-    readonly property color glassAccent: ShellState.preferences.accent || "#d7e7f5"
-    readonly property color accent: liquidGlass ? glassAccent : claudeStyle ? claudeColors.accent : ShellState.preferences.accent || purple
+    readonly property color glassAccent: ShellState.preferences.accent || (glassLight ? "#2563eb" : "#d7e7f5")
+    readonly property color accent: glassStyle ? glassAccent : claudeStyle ? claudeColors.accent : ShellState.preferences.accent || purple
     readonly property color primaryContainer: colorFor("primaryContainer", mix(panel, accent, 0.30))
     readonly property color secondaryContainer: colorFor("secondaryContainer", mix(panel, pink, 0.22))
     readonly property color tertiaryContainer: colorFor("tertiaryContainer", mix(panel, cyan, 0.19))
     readonly property color surfaceContainer: colorFor("surfaceContainer", mix(background, surface, 0.66))
     readonly property color surfaceContainerHigh: colorFor("surfaceContainerHigh", mix(panel, surface, 0.74))
-    readonly property color outlineVariant: claudeStyle ? (claudeDark ? alpha("#faf9f5", 0.09) : alpha("#1f1e1d", 0.10)) : alpha(border, 0.52)
+    readonly property color outlineVariant: glassStyle
+        ? (glassLight ? alpha("#0f1722", 0.12) : alpha("#ffffff", 0.14))
+        : claudeStyle
+            ? (claudeDark ? alpha("#faf9f5", 0.09) : alpha("#1f1e1d", 0.10))
+            : alpha(border, 0.52)
     readonly property color onPrimary: colorFor("onPrimary", readableOn(accent))
     readonly property color buttonFill: colorFor("buttonFill", surfaceContainerHigh)
     readonly property color buttonHover: colorFor("buttonHover", mix(buttonFill, text, .08))
@@ -384,8 +460,8 @@ QtObject {
     readonly property int notificationPadding: ShellState.preferences.notificationPadding ?? 16
     readonly property real notificationOpacity: batterySaver || claudeStyle
         ? 1
-        : liquidGlass ? panelOpacity : ShellState.preferences.notificationOpacity ?? .90
-    readonly property int notificationBorderWidth: liquidGlass || claudeStyle
+        : glassStyle ? panelOpacity : ShellState.preferences.notificationOpacity ?? .90
+    readonly property int notificationBorderWidth: glassStyle || claudeStyle
         ? 1
         : ShellState.preferences.notificationBorderWidth ?? 1
     readonly property int notificationTitleSize: fontSizeValue("notificationTitleSize")
@@ -399,8 +475,8 @@ QtObject {
     readonly property color settingsFill: colorFor("settingsFill", panelFill)
     readonly property real panelOpacity: batterySaver || claudeStyle
         ? 1
-        : liquidGlass
-            ? glass.opacity ?? .65
+        : glassStyle
+            ? glass.opacity ?? 0.58
             : ShellState.preferences.opacity === undefined ? 0.90 : ShellState.preferences.opacity
     readonly property int radius: claudeStyle ? 16 : 28
     readonly property int cardRadius: claudeStyle ? 12 : 24
@@ -410,7 +486,7 @@ QtObject {
     readonly property int barHeight: Math.max(ShellState.preferences.barHeight || 42, barFontSize + 16)
     readonly property real glassShadowPad: 12
     readonly property real glassPillShadow: ShellState.preferences.barPillShadow === false ? 0 : 3.0
-    readonly property int barShadowPad: liquidGlass && glassPillShadow > 0 ? glassShadowPad : 0
+    readonly property int barShadowPad: glassStyle && glassPillShadow > 0 ? glassShadowPad : 0
     readonly property int barWindowSideMargin: Math.max(0, barSideMargin - barShadowPad)
     readonly property int barWindowTopMargin: barBottom ? 0 : Math.max(0, barTopMargin - barShadowPad)
     readonly property int barWindowHeight: barBottom

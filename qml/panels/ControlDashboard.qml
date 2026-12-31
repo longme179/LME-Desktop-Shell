@@ -60,19 +60,54 @@ Item {
         opacity: root.editing || enabled ? 1 : .35
         Accessible.name: label + ": " + detail
         background: Rectangle {
+            id: tileBg
             MotionValue { id: tileRadius; target: Theme.claudeStyle ? Theme.cardRadius : (tile.active ? 24 : 16) }
             radius: Theme.claudeStyle ? Theme.cardRadius : (Theme.springMotion ? tileRadius.value : tile.active ? 24 : 16)
             color: tile.active
-                ? (Theme.liquidGlass ? Theme.alpha(tile.accent, tile.hovered ? .12 : .08)
+                ? (Theme.glassStyle
+                    ? (Theme.glassLight
+                        ? Theme.alpha(Theme.mix("#ffffff", tile.accent, tile.hovered ? 0.24 : 0.16), tile.hovered ? 0.82 : 0.72)
+                        : Theme.alpha(tile.accent, tile.hovered ? 0.30 : 0.22))
                     : Theme.claudeStyle ? Theme.mix(Theme.cardFill, Theme.accent, tile.hovered ? (Theme.claudeDark ? 0.22 : 0.16) : (Theme.claudeDark ? 0.15 : 0.10))
                     : Theme.mix(Theme.panel, tile.accent, tile.hovered ? 0.38 : 0.28))
-                : (Theme.claudeStyle ? (tile.hovered ? Theme.buttonHover : Theme.cardFill) : Theme.surfaceContainerHigh)
+                : ((Theme.glassStyle || Theme.claudeStyle) ? (tile.hovered ? Theme.buttonHover : Theme.cardFill) : Theme.surfaceContainerHigh)
             border.color: tile.visualFocus ? tile.accent
-                : tile.active ? (Theme.claudeStyle ? Theme.alpha(Theme.accent, Theme.claudeDark ? 0.45 : 0.50) : Theme.alpha(tile.accent, 0.48))
-                : (Theme.claudeStyle ? Theme.outlineVariant : Theme.border)
+                : tile.active ? (Theme.glassStyle ? Theme.alpha(tile.accent, Theme.glassLight ? 0.45 : 0.55) : Theme.claudeStyle ? Theme.alpha(Theme.accent, Theme.claudeDark ? 0.45 : 0.50) : Theme.alpha(tile.accent, 0.48))
+                : ((Theme.glassStyle || Theme.claudeStyle) ? Theme.outlineVariant : Theme.border)
             border.width: tile.visualFocus ? 2 : 1
             Behavior on radius { enabled: !Theme.springMotion && Theme.animations && !Theme.calmControls; MotionAnimation {} }
             Behavior on color { ColorMotion {} }
+            Rectangle {
+                visible: Theme.glassStyle
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                x: tileBg.radius
+                width: Math.max(0, tileBg.width - tileBg.radius * 2)
+                height: 1
+                color: Theme.glassTopSheen
+            }
+            HoverHandler {
+                id: tilePointer
+                enabled: Theme.glassPointerGlint && !root.editing
+            }
+            Rectangle {
+                id: tileGlint
+                visible: Theme.glassPointerGlint && opacity > 0
+                anchors.fill: parent
+                anchors.margins: 1
+                radius: Math.max(0, tileBg.radius - 1)
+                readonly property real focusStop: tilePointer.hovered
+                    ? Math.max(0.15, Math.min(0.85, tilePointer.point.position.x / Math.max(1, width)))
+                    : 0.5
+                opacity: tile.hovered ? 1 : 0
+                Behavior on opacity { enabled: Theme.animations; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: tileGlint.focusStop; color: Theme.alpha("#ffffff", Theme.glassLight ? 0.28 : 0.11) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
         }
         contentItem: GridLayout {
             columns: tile.width < 150 ? 1 : 2; rowSpacing: 5; columnSpacing: 10
@@ -331,13 +366,22 @@ Item {
     Component {
         id: mediaModule
         Rectangle {
+            id: mediaCard
             implicitHeight: media.implicitHeight + 28
             MediaAmbient { anchors.fill: parent; anchors.margins: 12; presented: root.presented; playing: ShellState.demo ? ActivityState.demoPlaying : !!root.player && root.player.isPlaying }
             radius: Theme.claudeStyle ? Theme.cardRadius : 20
             color: Theme.cardFill
-            border.width: Theme.claudeStyle ? 1 : 0
+            border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0
             border.color: Theme.outlineVariant
-            GlassMaterial { anchors.fill: parent; radius: parent.radius }
+            Rectangle {
+                visible: Theme.glassStyle
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                x: mediaCard.radius
+                width: Math.max(0, mediaCard.width - mediaCard.radius * 2)
+                height: 1
+                color: Theme.glassTopSheen
+            }
             ColumnLayout {
                 id: media
                 anchors.left: parent.left
@@ -394,10 +438,19 @@ Item {
     Component {
         id: resourcesModule
         Rectangle {
+            id: resourcesCard
             implicitHeight: resourcesColumn.implicitHeight + 28
             radius: Theme.claudeStyle ? Theme.cardRadius : 20; color: Theme.cardFill
-            border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
-            GlassMaterial { anchors.fill: parent; radius: parent.radius }
+            border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0; border.color: Theme.outlineVariant
+            Rectangle {
+                visible: Theme.glassStyle
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                x: resourcesCard.radius
+                width: Math.max(0, resourcesCard.width - resourcesCard.radius * 2)
+                height: 1
+                color: Theme.glassTopSheen
+            }
             ColumnLayout {
                 id: resourcesColumn
                 anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 14

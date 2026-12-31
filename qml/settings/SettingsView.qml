@@ -60,8 +60,8 @@ Item {
         Rectangle {
             Layout.preferredWidth: root.width < 850 ? 204 : 242
             Layout.fillHeight: true
-            radius: Theme.cardRadius; color: Theme.claudeStyle ? Theme.surfaceContainer : Theme.alpha(Theme.surfaceContainer, 0.80)
-            border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.claudeStyle ? Theme.outlineVariant : Theme.border
+            radius: Theme.cardRadius; color: Theme.claudeStyle || Theme.glassStyle ? Theme.surfaceContainer : Theme.alpha(Theme.surfaceContainer, 0.80)
+            border.width: Theme.claudeStyle || Theme.glassStyle ? 1 : 0; border.color: Theme.claudeStyle || Theme.glassStyle ? Theme.outlineVariant : Theme.border
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: 14; spacing: 18
                 ColumnLayout {
@@ -105,8 +105,8 @@ Item {
                                 required property var modelData
                                 visible: root.results.some(p => p.key === modelData.key)
                                 Layout.fillWidth: true; Layout.preferredHeight: Math.max(48, contentItem.implicitHeight + 14)
-                                flat: Theme.claudeStyle
-                                palette.button: Theme.claudeStyle ? "transparent" : Theme.buttonFill
+                                flat: Theme.claudeStyle || Theme.glassStyle
+                                palette.button: (Theme.claudeStyle || Theme.glassStyle) ? "transparent" : Theme.buttonFill
                                 selectionFill: !Theme.animatedTabs
                                 selectionColor: Theme.primaryContainer
                                 text: modelData.title; selected: root.page === modelData.key
@@ -146,7 +146,7 @@ Item {
             Rectangle {
                 visible: ShellState.statusMessage.length > 0
                 Layout.fillWidth: true; implicitHeight: status.implicitHeight + 24; radius: 16
-                color: ShellState.statusError ? Theme.liquidGlass ? Theme.alpha(Theme.red, .12) : Theme.mix(Theme.panel, Theme.red, 0.2) : Theme.primaryContainer
+                color: ShellState.statusError ? (Theme.glassStyle ? Theme.alpha(Theme.red, .12) : Theme.mix(Theme.panel, Theme.red, 0.2)) : Theme.primaryContainer
                 LabelText { id: status; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 12; text: ShellState.statusMessage; textFormat: Text.PlainText; wrapMode: Text.Wrap }
             }
             Rectangle {

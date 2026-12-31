@@ -305,7 +305,7 @@ Gesture defaults reference [Noctalia widget_gesture_defaults.cpp](https://github
 
 ## Fluid motion and 2D SDF liquid blending
 
-`qml/components/shaders/liquid-blob.frag` (compiled to `liquid-blob.frag.qsb`) and `qml/components/LiquidBlobSurface.qml` adapt circular smooth-min (`smin`) SDF fillet math from [Caelestia `plugin/src/Caelestia/Blobs/shaders/blob.frag`](https://github.com/caelestia-dots/shell/blob/main/plugin/src/Caelestia/Blobs/shaders/blob.frag) (GPL-3.0, license retained in `third_party/Caelestia-LICENSE`) and combine it with LME's Liquid Glass rim/bezel/tint/grain shading (`third_party/Serpantinum-NOTICE`). Single-container morphing and spatial vs. effects timing also drew design inspiration from Caelestia's `modules/bar/popouts/Wrapper.qml` and `components/Anim.qml`; all QML components remain pure QML/JS + `.qsb` on LME's separate `PanelWindow` surfaces without any C++ plugin.
+`qml/components/shaders/liquid-blob.frag` (compiled to `liquid-blob.frag.qsb`) and `qml/components/LiquidBlobSurface.qml` adapt circular smooth-min (`smin`) SDF fillet math from [Caelestia `plugin/src/Caelestia/Blobs/shaders/blob.frag`](https://github.com/caelestia-dots/shell/blob/main/plugin/src/Caelestia/Blobs/shaders/blob.frag) (GPL-3.0, license retained in `third_party/Caelestia-LICENSE`) and combine it with Serpantinum-derived rim/bezel/tint/grain glass shading (`third_party/Serpantinum-NOTICE`). Single-container morphing and spatial vs. effects timing also drew design inspiration from Caelestia's `modules/bar/popouts/Wrapper.qml` and `components/Anim.qml`; all QML components remain pure QML/JS + `.qsb` on LME's separate `PanelWindow` surfaces without any C++ plugin.
 
 ## Native Bluetooth pairing
 
@@ -321,46 +321,46 @@ Lyric subscription/cancellation, bounded metadata settling and follow/manual-scr
 
 Per-output records, edit mode and dragging reference [iNiR DesktopWidgetLayout.qml](https://github.com/snowarch/iNiR/blob/48cdcecb0f6089cfbb7019054602eab28e154b3b/services/DesktopWidgetLayout.qml) and `AbstractOverlayWidget.qml` (GPL-3.0 with the retained iNiR NOTICE). LME's implementation is original, uses normalized positions and atomic per-widget field patches, and reuses its own notes/media controls. Each widget is a bounded native layer surface rather than a desktop-sized input overlay.
 
-## Optional Liquid glass renderer
+## Glass renderer and Serpantinum components
 
-`qml/components/GlassOptics.qml` and `shaders/liquid-glass.frag` (including its
-compiled `.qsb`) adapt Serpantinum's `LiquidGlass.qml` and `liquid_glass.frag` at
-[`cfdd81039163feab0609cac76521ae62c85a2609`](https://github.com/ilyamiro/serpantinum/tree/cfdd81039163feab0609cac76521ae62c85a2609),
-copyright (C) 2026 Illia Miroshnichenko, **AGPL-3.0-or-later**. Full upstream
-license and modification details are retained in
+`qml/components/GlassSurface.qml`, `qml/components/shaders/glass.frag` (and
+`glass.frag.qsb`), `qml/settings/GlassSettings.qml`, and
+`scripts/glass_material.py` are a clean-room 2-tier optical glass rebuild
+written for LME Shell (**AGPL-3.0-or-later**). They replace the earlier
+Serpantinum-adapted glass renderer and nesting walker, which have been removed
+from the repository. Blur comes only from the niri compositor, and the shader
+never samples desktop or wallpaper textures.
+
+Remaining components adapted from or referencing
+[Serpantinum](https://github.com/ilyamiro/serpantinum) by Illia Miroshnichenko
+(copyright (C) 2026 Illia Miroshnichenko, **AGPL-3.0-or-later**) retain full
+upstream license and modification notices in
 [`third_party/Serpantinum-LICENSE.md`](third_party/Serpantinum-LICENSE.md) and
-[`third_party/Serpantinum-NOTICE`](third_party/Serpantinum-NOTICE).
+[`third_party/Serpantinum-NOTICE`](third_party/Serpantinum-NOTICE):
 
-LME's current glass is a simple translucent tint with procedural grain and a
-geometry-based edge highlight/rim. It does not sample the desktop background or
-wallpaper; blur comes only from the niri compositor. Earlier LME modifications
-that added wallpaper snapshot backdrops, compositor-yield blending, and adaptive
-contrast have been removed; remaining derived portions keep AGPL attribution.
-The surrounding lifecycle/integration is LME code. GPLv3 section 13 allows the
-GPL/AGPL combination; the copied files retain AGPL and the combined work follows
-AGPLv3's interaction requirements. No new runtime library or external service is
-required.
+- `qml/components/StretchIndicator.qml` (SPDX MIT, DMS-derived base) derives
+  selection-lens timing and behavior (leading-fast/trailing-slow `OutExpo`,
+  lift/magnify, latch, settle) from Serpantinum's
+  [`GlassLens.qml`](https://github.com/ilyamiro/serpantinum/blob/87d3b92730d40da432b125865c67059695b6e1c6/src/quickshell/reusables/display/GlassLens.qml)
+  without copying its upstream animation or backdrop engine; it renders its
+  lens through `GlassSurface.qml` and carries an AGPL derivation comment
+  pointing to `third_party/Serpantinum-NOTICE`.
+- `qml/components/SegmentSwitch.qml` adapts the segmented pill switch design
+  from Serpantinum `Switch` at revision
+  `2aa00c378b492113181d26427399a30aff1805e5` (AGPL-3.0-or-later).
+- `qml/components/shaders/liquid-blob.frag` (with `liquid-blob.frag.qsb`)
+  retains rim/bezel/meniscus/grain shading derived from Serpantinum's
+  `liquid_glass.frag` at revision `cfdd81039163feab0609cac76521ae62c85a2609`,
+  combined with Caelestia's circular `smin` SDF fillet math.
+- Equalizer QML surfaces (`qml/components/Equalizer*.qml`,
+  `qml/services/EqualizerState.qml`, `qml/panels/EqualizerPanel.qml`,
+  `qml/settings/EqualizerPage.qml`, `qml/components/shaders/eq-lightning.frag`)
+  and `scripts/launcher_history.py` retain their Serpantinum AGPL-3.0-or-later
+  attributions as documented above and below.
 
-Glass-on-glass nesting (Liquid Glass 2.0 G1) adapts Serpantinum's
-[`glassNesting.js`](https://github.com/ilyamiro/serpantinum/blob/2aa00c378b492113181d26427399a30aff1805e5/src/quickshell/reusables/display/glassNesting.js)
-ancestor walk as `qml/components/GlassNesting.js` (AGPL-3.0-or-later), and wires
-it into LME's own `GlassMaterial` host: the level counts marked ancestor strata
-(`GlassMaterial` and `GlassPanel` carry upstream's `isGlassFill` marker; the walk
-skips the carrier — the child of a stratum that contains the walker — so a
-marked glass container counts through its own embedded layer, never as itself)
-and recomputes only on tree events (parent changes and `childrenChanged` on
-watched ancestors, coalesced with `Qt.callLater`, bounded to 48 levels; the
-domain stops at the host window's content item). Nested optics attenuate rim and
-grain before values are passed into the renderer.
-
-The selection-lens treatment also references Serpantinum's
-[`GlassLens.qml`](https://github.com/ilyamiro/serpantinum/blob/87d3b92730d40da432b125865c67059695b6e1c6/src/quickshell/reusables/display/GlassLens.qml).
-`qml/components/StretchIndicator.qml` (SPDX MIT, DMS-derived base) derives Lens
-2.0 timing/behavior (OutExpo leading/trailing, lift/magnify, latch, settle; PR
-#90, 4c170cc/ddef193) from that reference without copying the restartable easing
-or backdrop discovery engine; it retains its existing DMS-derived spring edges
-and the shared LME glass material/press lift and carries an AGPL derivation
-comment pointing to `third_party/Serpantinum-NOTICE`.
+GPLv3 section 13 allows the GPL/AGPL combination; the adapted files retain
+AGPL-3.0-or-later and the combined work follows AGPLv3's interaction
+requirements. No new runtime library or external service is required.
 
 ## Wallpaper playlist references
 

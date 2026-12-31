@@ -10,11 +10,12 @@ ColumnLayout {
     property bool presented: true
     spacing: 12
     Rectangle {
+        id: recordingCard
         visible: ActivityState.recording.active === true
         Layout.fillWidth: true; implicitHeight: recordingContent.implicitHeight + 28
-        radius: Theme.claudeStyle ? Theme.cardRadius : 20; color: Theme.claudeStyle ? Theme.cardFill : Theme.secondaryContainer
-        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
-        GlassMaterial { anchors.fill: parent; radius: parent.radius }
+        radius: Theme.claudeStyle ? Theme.cardRadius : 20; color: (Theme.claudeStyle || Theme.glassStyle) ? Theme.cardFill : Theme.secondaryContainer
+        border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0; border.color: Theme.outlineVariant
+        Rectangle { visible: Theme.glassStyle; anchors.top: parent.top; anchors.topMargin: 1; x: recordingCard.radius; width: Math.max(0, recordingCard.width - recordingCard.radius * 2); height: 1; color: Theme.glassTopSheen }
         RowLayout {
             id: recordingContent
             anchors.fill: parent; anchors.margins: 14; spacing: 12
@@ -28,10 +29,11 @@ ColumnLayout {
         }
     }
     Rectangle {
+        id: mediaCard
         Layout.fillWidth: true; implicitHeight: mediaContent.implicitHeight + 28
-        radius: Theme.claudeStyle ? Theme.cardRadius : 22; color: Theme.claudeStyle ? Theme.cardFill : Theme.surfaceContainerHigh
-        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
-        GlassMaterial { anchors.fill: parent; radius: parent.radius }
+        radius: Theme.claudeStyle ? Theme.cardRadius : 22; color: (Theme.claudeStyle || Theme.glassStyle) ? Theme.cardFill : Theme.surfaceContainerHigh
+        border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0; border.color: Theme.outlineVariant
+        Rectangle { visible: Theme.glassStyle; anchors.top: parent.top; anchors.topMargin: 1; x: mediaCard.radius; width: Math.max(0, mediaCard.width - mediaCard.radius * 2); height: 1; color: Theme.glassTopSheen }
         MediaAmbient { anchors.fill: parent; anchors.margins: 12; playing: true; presented: root.presented }
         ColumnLayout {
             id: mediaContent
@@ -67,11 +69,12 @@ ColumnLayout {
         }
     }
     Rectangle {
+        id: timerCard
         Layout.fillWidth: true; implicitHeight: timerContent.implicitHeight + 28
         objectName: "activityTimerCard"
         radius: Theme.claudeStyle ? Theme.cardRadius : 22; color: Theme.cardFill
-        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
-        GlassMaterial { anchors.fill: parent; radius: parent.radius }
+        border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0; border.color: Theme.outlineVariant
+        Rectangle { visible: Theme.glassStyle; anchors.top: parent.top; anchors.topMargin: 1; x: timerCard.radius; width: Math.max(0, timerCard.width - timerCard.radius * 2); height: 1; color: Theme.glassTopSheen }
         ColumnLayout {
             id: timerContent
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14 }
@@ -98,10 +101,11 @@ ColumnLayout {
         }
     }
     Rectangle {
+        id: stopwatchCard
         Layout.fillWidth: true; implicitHeight: stopwatchRow.implicitHeight + 24
         radius: Theme.claudeStyle ? Theme.cardRadius : 22; color: Theme.cardFill
-        border.width: Theme.claudeStyle ? 1 : 0; border.color: Theme.outlineVariant
-        GlassMaterial { anchors.fill: parent; radius: parent.radius }
+        border.width: (Theme.claudeStyle || Theme.glassStyle) ? 1 : 0; border.color: Theme.outlineVariant
+        Rectangle { visible: Theme.glassStyle; anchors.top: parent.top; anchors.topMargin: 1; x: stopwatchCard.radius; width: Math.max(0, stopwatchCard.width - stopwatchCard.radius * 2); height: 1; color: Theme.glassTopSheen }
         RowLayout {
             id: stopwatchRow
             anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; leftMargin: 14; rightMargin: 14 }

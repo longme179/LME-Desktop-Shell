@@ -17,10 +17,17 @@ Rectangle {
     property int desired: -1
     property bool awaiting: false
     radius: Theme.claudeStyle ? Theme.cardRadius : Theme.smallRadius
-    color: Theme.claudeStyle ? Theme.cardFill : Theme.surfaceContainerHigh
-    GlassMaterial { anchors.fill: parent; radius: parent.radius }
+    color: Theme.glassStyle || Theme.claudeStyle ? Theme.cardFill : Theme.surfaceContainerHigh
     border.width: slider.visualFocus ? 2 : 1
-    border.color: slider.visualFocus ? accent : (Theme.claudeStyle ? Theme.outlineVariant : Theme.border)
+    border.color: slider.visualFocus ? accent : (Theme.glassStyle || Theme.claudeStyle ? Theme.outlineVariant : Theme.border)
+    Rectangle {
+        visible: Theme.glassStyle
+        x: root.radius
+        y: 1
+        width: Math.max(0, root.width - root.radius * 2)
+        height: 1
+        color: Theme.glassTopSheen
+    }
     implicitHeight: Theme.compact ? 82 : 90
     function flush() {
         delay.stop();

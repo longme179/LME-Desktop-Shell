@@ -58,15 +58,15 @@ Item {
             property vector2d itemSize: Qt.vector2d(width, height)
             property real smoothFactor: root.smoothFactor
             property real rectCount: Math.max(0, Math.min(6, root.rectCount))
-            property color tintColor: Theme.liquidGlass ? Theme.panel : root.tintColor
+            property color tintColor: Theme.glassStyle ? Theme.panel : root.tintColor
             property real tintAmount: 0.35 * 0.5 * (1 - 0.5 * root.nest)
             property real panelOpacity: root.panelOpacity
-            property real bezel: Math.max(3, Math.min(14, root.bezelReference * 0.28)) * (Theme.glass.edgeWidth ?? 1)
+            property real bezel: Math.max(3, Math.min(14, root.bezelReference * 0.28)) * (Theme.glass.bevel ?? 1)
             property real rim: root.baseRim
             property real shadowAmt: root.shadow * (1 - 0.6 * root.nest)
             property real nest: root.nest
-            property real grain: Theme.glass.grain ?? 0.004
-            property real solidMode: Theme.liquidGlass ? 0 : 1
+            property real grain: Theme.glass.grain ?? 0.008
+            property real solidMode: Theme.glassStyle ? 0 : 1
             property color borderColor: root.borderColor
             property real borderWidth: root.borderWidth
             property vector4d rect0: root.rect0

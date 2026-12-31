@@ -28,9 +28,9 @@ ComboBox {
     font.family: Theme.buttonFamily
     font.pixelSize: Theme.buttonSize
     font.weight: Theme.buttonWeight
-    palette.button: Theme.liquidGlass ? Theme.buttonFill : Theme.fieldFill
-    palette.buttonText: Theme.liquidGlass ? Theme.buttonText : Theme.fieldText
-    palette.text: Theme.liquidGlass ? Theme.buttonText : Theme.fieldText
+    palette.button: Theme.glassStyle ? Theme.buttonFill : Theme.fieldFill
+    palette.buttonText: Theme.glassStyle ? Theme.buttonText : Theme.fieldText
+    palette.text: Theme.glassStyle ? Theme.buttonText : Theme.fieldText
     palette.base: Theme.panel
     palette.window: Theme.panel
     palette.windowText: Theme.text
@@ -39,14 +39,28 @@ ComboBox {
 
     background: Rectangle {
         radius: root.hovered && Theme.animations && !Theme.calmControls ? 12 : Theme.smallRadius
-        color: Theme.claudeStyle
+        color: Theme.glassStyle || Theme.claudeStyle
             ? (root.down ? Theme.buttonPressed : root.hovered && root.enabled ? Theme.buttonHover : root.palette.button)
             : (root.down ? Qt.lighter(root.palette.button, 1.18) : root.hovered && root.enabled ? Qt.lighter(root.palette.button, 1.1) : root.palette.button)
         border.width: root.visualFocus ? 2 : 1
-        border.color: root.visualFocus ? Theme.accent : Theme.claudeStyle ? (root.hovered && root.enabled ? Theme.alpha(Theme.text, Theme.claudeDark ? 0.16 : 0.18) : Theme.outlineVariant) : Theme.alpha(Theme.border, root.enabled ? 0.65 : 0.35)
+        border.color: root.visualFocus
+            ? Theme.accent
+            : Theme.glassStyle
+                ? ((root.hovered || root.down) && root.enabled ? Theme.border : Theme.outlineVariant)
+                : Theme.claudeStyle
+                    ? (root.hovered && root.enabled ? Theme.alpha(Theme.text, Theme.claudeDark ? 0.16 : 0.18) : Theme.outlineVariant)
+                    : Theme.alpha(Theme.border, root.enabled ? 0.65 : 0.35)
         Behavior on color { ColorMotion {} }
         Behavior on radius { MotionAnimation {} }
-        GlassMaterial { anchors.fill: parent; radius: parent.radius }
+        Rectangle {
+            visible: Theme.glassStyle
+            readonly property real inset: Math.min(parent.radius, parent.width / 2)
+            x: inset
+            y: 1
+            width: Math.max(0, parent.width - inset * 2)
+            height: 1
+            color: Theme.glassTopSheen
+        }
         LiquidFeedback { id: feedback; hovered: root.hovered; pressed: root.down; radius: parent.radius }
     }
 
@@ -54,7 +68,7 @@ ComboBox {
     contentItem: ShellText {
         text: root.displayText
         textFormat: Text.PlainText
-        color: root.enabled ? (Theme.liquidGlass ? Theme.buttonText : Theme.fieldText) : Theme.muted
+        color: root.enabled ? (Theme.glassStyle ? Theme.buttonText : Theme.fieldText) : Theme.muted
         font: root.font
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
@@ -144,11 +158,16 @@ ComboBox {
         }
 
         background: Rectangle {
-            color: Theme.liquidGlass ? Theme.alpha(Theme.solid(Theme.panel), 0.94) : Theme.claudeStyle ? Theme.cardFill : Theme.panel
+            color: Theme.glassStyle ? "transparent" : Theme.claudeStyle ? Theme.cardFill : Theme.panel
             radius: Theme.claudeStyle ? Theme.cardRadius : Theme.smallRadius
-            border.width: Theme.liquidGlass ? 0 : 1
+            border.width: Theme.glassStyle ? 0 : 1
             border.color: Theme.claudeStyle ? Theme.outlineVariant : Theme.border
-            GlassMaterial { anchors.fill: parent; radius: parent.radius; visible: menu.visible }
+            GlassSurface {
+                anchors.fill: parent
+                radius: parent.radius
+                visible: menu.visible
+                shadow: 1
+            }
         }
         contentItem: Loader {
             id: menuLoader
